@@ -14,7 +14,7 @@ const c = {
     how: 'Show me how',
     title: 'Add to your home screen',
     titleOther: 'Thêm vào màn hình chính',
-    iphone: 'iPhone', android: 'Android',
+    iphone: 'Safari', android: 'Android/Chrome',
     i1a: 'Tap', i1b: 'then Share', i1s: 'The button with three lines, at the left end of the address bar. On older iPhones, tap the Share button (a square with an arrow) instead.',
     iv: 'Tap “View More”', ivs: 'This opens the full list of options.',
     i2: 'Tap “Add to Home Screen”', i2s: 'Scroll down the list if you don’t see it.',
@@ -23,8 +23,9 @@ const c = {
     aOne: 'Most Android phones can add it in one tap:',
     aBtn: 'Add to home screen',
     aHand: 'Or do it by hand:',
-    a1: 'Tap ⋮ in Chrome', a1s: 'The three dots at the top right.',
-    a2: 'Tap “Add to Home screen”', a2s: 'Some phones say “Install app”. Then tap “Install”.',
+    a1: 'Tap the three dots, then Share', a1s: 'On iPhone they sit at the bottom right (•••). On Android they sit at the top right (⋮), and “Add to Home screen” is right in that menu, so you can skip Share.',
+    a2: 'Tap “Add to Home Screen”', a2s: 'Scroll down if you don’t see it. Some phones say “Install app”.',
+    a3: 'Tap “Add”', a3s: 'Or “Install”. The icon appears on your home screen.',
     close: 'Close',
     dAdd: 'Add to Home Screen', dAddBtn: 'Add', dAndroid: 'Add to Home screen', dTap: 'tap', dMore: 'View More',
   },
@@ -33,7 +34,7 @@ const c = {
     how: 'Xem cách lưu',
     title: 'Thêm vào màn hình chính',
     titleOther: 'Add to your home screen',
-    iphone: 'iPhone', android: 'Android',
+    iphone: 'Safari', android: 'Android/Chrome',
     i1a: 'Chạm', i1b: 'rồi chọn Chia sẻ', i1s: 'Nút có ba gạch ngang, ở đầu bên trái thanh địa chỉ. Trên iPhone đời cũ, chạm nút Chia sẻ (hình vuông có mũi tên).',
     iv: 'Chọn “Xem thêm”', ivs: 'Để mở toàn bộ danh sách lựa chọn.',
     i2: 'Chọn “Thêm vào MH chính”', i2s: 'Kéo xuống nếu chưa thấy.',
@@ -42,8 +43,9 @@ const c = {
     aOne: 'Hầu hết điện thoại Android có thể thêm chỉ với một chạm:',
     aBtn: 'Thêm vào màn hình chính',
     aHand: 'Hoặc làm theo các bước:',
-    a1: 'Chạm ⋮ trong Chrome', a1s: 'Ba chấm ở góc trên bên phải.',
-    a2: 'Chọn “Thêm vào màn hình chính”', a2s: 'Một số máy ghi “Cài đặt ứng dụng”. Sau đó chạm “Cài đặt”.',
+    a1: 'Chạm ba chấm, rồi chọn Chia sẻ', a1s: 'Trên iPhone, ba chấm ở góc dưới bên phải (•••). Trên Android, ba chấm ở góc trên bên phải (⋮), và “Thêm vào màn hình chính” có ngay trong menu đó, không cần chọn Chia sẻ.',
+    a2: 'Chọn “Thêm vào màn hình chính”', a2s: 'Kéo xuống nếu chưa thấy. Một số máy ghi “Cài đặt ứng dụng”.',
+    a3: 'Chạm “Thêm”', a3s: 'Hoặc “Cài đặt”. Biểu tượng sẽ hiện trên màn hình chính.',
     close: 'Đóng',
     dAdd: 'Thêm vào MH chính', dAddBtn: 'Thêm', dAndroid: 'Thêm vào MH chính', dTap: 'chạm', dMore: 'Xem thêm',
   },
@@ -92,8 +94,9 @@ const name = lang === 'vi' ? 'Nam và Dave' : 'Dave & Nam';
         <p class="hand">{c.aHand}</p>
       </div>
       <ol class="steps">
-        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="6" y="6" width="76" height="16" rx="8" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="14" y="11" width="44" height="6" rx="3" fill="#ddd" /><circle cx="72" cy="14" r="7" fill="none" stroke="#B4652A" stroke-width="2" /><g fill="#555"><circle cx="72" cy="10.5" r="1.2" /><circle cx="72" cy="14" r="1.2" /><circle cx="72" cy="17.5" r="1.2" /></g><text x="56" y="44" font-size="8" fill="#B4652A" text-anchor="middle">{c.dTap} ⋮</text><path d="M62 37 L69 23" stroke="#B4652A" stroke-width="1.2" /></svg><div><b>{c.a1}</b><small>{c.a1s}</small></div></li>
-        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="22" y="4" width="62" height="56" rx="5" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="27" y="10" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="22" width="52" height="10" rx="2" fill="#fff" stroke="#B4652A" stroke-width="1.6" /><text x="30" y="29" font-size="4.4" fill="#333">{c.dAndroid}</text><rect x="27" y="36" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="48" width="52" height="8" rx="2" fill="#e6e6e6" /></svg><div><b>{c.a2}</b><small>{c.a2s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="6" y="6" width="76" height="16" rx="8" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="14" y="11" width="44" height="6" rx="3" fill="#ddd" /><circle cx="72" cy="14" r="7" fill="none" stroke="#B4652A" stroke-width="2" /><g fill="#555"><circle cx="68.5" cy="14" r="1.2" /><circle cx="72" cy="14" r="1.2" /><circle cx="75.5" cy="14" r="1.2" /></g><text x="56" y="44" font-size="8" fill="#B4652A" text-anchor="middle">{c.dTap} •••</text><path d="M62 37 L69 23" stroke="#B4652A" stroke-width="1.2" /></svg><div><b>{c.a1}</b><small>{c.a1s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="22" y="4" width="62" height="56" rx="5" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="27" y="10" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="22" width="52" height="10" rx="2" fill="#fff" stroke="#B4652A" stroke-width="1.6" /><text x="30" y="29" font-size="4.4" fill="#333">{c.dAdd}</text><rect x="27" y="36" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="48" width="52" height="8" rx="2" fill="#e6e6e6" /></svg><div><b>{c.a2}</b><small>{c.a2s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="10" y="6" width="68" height="52" rx="6" fill="#F2F1EE" stroke="#D9D2BE" /><image href="/icons/icon-192.png" x="16" y="20" width="20" height="20" /><text x="40" y="32" font-size="6" fill="#333">{name}</text><rect x="52" y="9" width="22" height="9" rx="4.5" fill="none" stroke="#B4652A" stroke-width="1.6" /><text x="63" y="15.6" font-size="5.6" fill="#2F5D8A" text-anchor="middle">{c.dAddBtn}</text></svg><div><b>{c.a3}</b><small>{c.a3s}</small></div></li>
       </ol>
     </div>
   </div>
@@ -127,7 +130,9 @@ const name = lang === 'vi' ? 'Nam và Dave' : 'Dave & Nam';
       panes.forEach((p) => (p.hidden = p.dataset.pane !== k));
     };
     tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab!)));
-    show(android ? 'android' : 'ios');
+    // Chrome, Firefox and Edge on iPhone use the same three-dots menu as Android
+    const otherIOSBrowser = /CriOS|FxiOS|EdgiOS/.test(ua);
+    show(android || otherIOSBrowser ? 'android' : 'ios');
 
     const oneTap = sheet.querySelector<HTMLElement>('[data-install]')!;
     const syncInstall = () => { oneTap.hidden = !w.__installPrompt; };
