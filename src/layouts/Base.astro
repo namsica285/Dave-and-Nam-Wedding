@@ -22,9 +22,17 @@ const og = `${host}/og.jpg`;
     <meta name="theme-color" content="#EEECDD" />
     <title>{title === t.couple ? title : `${title} · ${t.couple}`}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <!-- tab icon follows the device: Day monogram in light mode, line-only Night monogram in dark mode -->
+    <link rel="icon" href="/icons/favicon-day-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/icons/favicon-night-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
+    <!-- saved to a phone's home screen: the Day monogram (phones show one icon only, whatever the mode) -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href={`/manifest-${lang}.webmanifest`} />
+    <meta name="apple-mobile-web-app-title" content={t.couple} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Android: keep Chrome's install offer so the "Add to home screen" button can open it later -->
+    <script is:inline>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;document.dispatchEvent(new Event('install-ready'))});</script>
     <meta property="og:type" content="website" />
     <meta property="og:title" content={t.couple} />
     <meta property="og:description" content={description} />

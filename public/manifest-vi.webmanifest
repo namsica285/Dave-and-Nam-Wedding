@@ -1,0 +1,18 @@
+{
+  "id": "/vi/",
+  "name": "Nam và Dave",
+  "short_name": "Nam và Dave",
+  "description": "Nam và Dave, ngày 18 tháng 2, 2028, Oro Valley, Arizona",
+  "lang": "vi",
+  "start_url": "/vi/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EEECDD",
+  "theme_color": "#EEECDD",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ]
+}

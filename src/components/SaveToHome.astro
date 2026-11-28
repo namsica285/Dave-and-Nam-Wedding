@@ -1,0 +1,201 @@
+---
+// "Keep Us Close": a quiet note at the end of the home page that helps guests save the site
+// to their phone's home screen. Phones only, hidden once the site is opened from the home screen.
+// Tapping "Show me how" opens a paper sheet with drawn steps for iPhone or Android.
+import BiHeading from './BiHeading.astro';
+import type { Locale } from '../i18n/ui';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+
+// Vietnamese lines are drafts for Nam's review.
+const c = {
+  en: {
+    line: 'Save this site to your home screen. It opens like an app, with no download.',
+    how: 'Show me how',
+    title: 'Add to your home screen',
+    titleOther: 'Thêm vào màn hình chính',
+    iphone: 'iPhone', android: 'Android',
+    i1: 'Tap ••• then Share', i1s: 'Bottom right of Safari. On older iPhones, tap the Share button (a square with an arrow) instead.',
+    i2: 'Tap “Add to Home Screen”', i2s: 'Scroll down the list if you don’t see it.',
+    i3: 'Tap “Add”', i3s: 'The Dave & Nam icon appears on your home screen.',
+    iNote: 'Opened this link from a text or social app? Open it in Safari first.',
+    aOne: 'Most Android phones can add it in one tap:',
+    aBtn: 'Add to home screen',
+    aHand: 'Or do it by hand:',
+    a1: 'Tap ⋮ in Chrome', a1s: 'The three dots at the top right.',
+    a2: 'Tap “Add to Home screen”', a2s: 'Some phones say “Install app”. Then tap “Install”.',
+    close: 'Close',
+    dAdd: 'Add to Home Screen', dAddBtn: 'Add', dAndroid: 'Add to Home screen', dTap: 'tap',
+  },
+  vi: {
+    line: 'Lưu trang này vào màn hình chính. Trang sẽ mở như một ứng dụng, không cần tải về.',
+    how: 'Xem cách lưu',
+    title: 'Thêm vào màn hình chính',
+    titleOther: 'Add to your home screen',
+    iphone: 'iPhone', android: 'Android',
+    i1: 'Chạm ••• rồi chọn Chia sẻ', i1s: 'Góc dưới bên phải của Safari. Trên iPhone đời cũ, chạm nút Chia sẻ (hình vuông có mũi tên).',
+    i2: 'Chọn “Thêm vào MH chính”', i2s: 'Kéo xuống nếu chưa thấy.',
+    i3: 'Chạm “Thêm”', i3s: 'Biểu tượng Nam và Dave sẽ hiện trên màn hình chính.',
+    iNote: 'Nếu bạn mở liên kết từ tin nhắn hay mạng xã hội, hãy mở lại bằng Safari trước.',
+    aOne: 'Hầu hết điện thoại Android có thể thêm chỉ với một chạm:',
+    aBtn: 'Thêm vào màn hình chính',
+    aHand: 'Hoặc làm theo các bước:',
+    a1: 'Chạm ⋮ trong Chrome', a1s: 'Ba chấm ở góc trên bên phải.',
+    a2: 'Chọn “Thêm vào màn hình chính”', a2s: 'Một số máy ghi “Cài đặt ứng dụng”. Sau đó chạm “Cài đặt”.',
+    close: 'Đóng',
+    dAdd: 'Thêm vào MH chính', dAddBtn: 'Thêm', dAndroid: 'Thêm vào MH chính', dTap: 'chạm',
+  },
+}[lang];
+const name = lang === 'vi' ? 'Nam và Dave' : 'Dave & Nam';
+---
+<div class="keep" data-keep hidden>
+  <svg class="sep" viewBox="0 0 360 40" aria-hidden="true"><path d="M4 34 C70 30 110 10 150 12 C175 13 160 30 180 31 C230 33 290 20 356 26" fill="none" stroke="var(--copper-light)" stroke-width="1.2" stroke-linecap="round" /></svg>
+  <div class="keep-row">
+    <img class="keep-icon" src="/icons/night-192.png" alt="" width="64" height="64" />
+    <div>
+      <BiHeading level="h2" en="Keep Us Close" vi="Lưu Giữ Bên Mình" {lang} dark class="keep-h" />
+      <p class="keep-line">{c.line}</p>
+      <button type="button" class="keep-how" data-keep-open>{c.how}</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="sheet" data-keep-sheet aria-labelledby="keep-title">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="keep-title" class="sheet-h"><span>{c.title}</span><span class="sub" lang={lang === 'en' ? 'vi' : 'en'}>{c.titleOther}</span></h2>
+      <button type="button" class="sheet-x" data-keep-close aria-label={c.close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-ios" aria-controls="pane-ios" data-tab="ios">{c.iphone}</button>
+      <button type="button" role="tab" id="tab-android" aria-controls="pane-android" data-tab="android">{c.android}</button>
+    </div>
+
+    <div role="tabpanel" id="pane-ios" aria-labelledby="tab-ios" data-pane="ios">
+      <ol class="steps">
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="6" y="40" width="76" height="18" rx="9" fill="#F2F1EE" stroke="#D9D2BE" /><circle cx="66" cy="49" r="8" fill="none" stroke="#B4652A" stroke-width="2" /><g fill="#555"><circle cx="62" cy="49" r="1.3" /><circle cx="66" cy="49" r="1.3" /><circle cx="70" cy="49" r="1.3" /></g><rect x="16" y="46" width="34" height="6" rx="3" fill="#ddd" /><text x="44" y="22" font-size="8" fill="#B4652A" text-anchor="middle">{c.dTap} •••</text><path d="M56 26 L63 39" stroke="#B4652A" stroke-width="1.2" /></svg><div><b>{c.i1}</b><small>{c.i1s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="10" y="6" width="68" height="52" rx="6" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="16" y="13" width="56" height="9" rx="2" fill="#e6e6e6" /><rect x="16" y="27" width="56" height="10" rx="2" fill="#fff" stroke="#B4652A" stroke-width="1.6" /><text x="20" y="34.5" font-size="4.7" fill="#333">{c.dAdd}</text><rect x="16" y="42" width="56" height="9" rx="2" fill="#e6e6e6" /></svg><div><b>{c.i2}</b><small>{c.i2s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="10" y="6" width="68" height="52" rx="6" fill="#F2F1EE" stroke="#D9D2BE" /><image href="/icons/icon-192.png" x="16" y="20" width="20" height="20" /><text x="40" y="32" font-size="6" fill="#333">{name}</text><rect x="52" y="9" width="22" height="9" rx="4.5" fill="none" stroke="#B4652A" stroke-width="1.6" /><text x="63" y="15.6" font-size="5.6" fill="#2F5D8A" text-anchor="middle">{c.dAddBtn}</text></svg><div><b>{c.i3}</b><small>{c.i3s}</small></div></li>
+      </ol>
+      <p class="sheet-note">{c.iNote}</p>
+    </div>
+
+    <div role="tabpanel" id="pane-android" aria-labelledby="tab-android" data-pane="android">
+      <div class="one-tap" data-install hidden>
+        <p>{c.aOne}</p>
+        <button type="button" class="install" data-install-btn>{c.aBtn}</button>
+        <p class="hand">{c.aHand}</p>
+      </div>
+      <ol class="steps">
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="6" y="6" width="76" height="16" rx="8" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="14" y="11" width="44" height="6" rx="3" fill="#ddd" /><circle cx="72" cy="14" r="7" fill="none" stroke="#B4652A" stroke-width="2" /><g fill="#555"><circle cx="72" cy="10.5" r="1.2" /><circle cx="72" cy="14" r="1.2" /><circle cx="72" cy="17.5" r="1.2" /></g><text x="56" y="44" font-size="8" fill="#B4652A" text-anchor="middle">{c.dTap} ⋮</text><path d="M62 37 L69 23" stroke="#B4652A" stroke-width="1.2" /></svg><div><b>{c.a1}</b><small>{c.a1s}</small></div></li>
+        <li><svg viewBox="0 0 88 64" aria-hidden="true"><rect x="22" y="4" width="62" height="56" rx="5" fill="#F2F1EE" stroke="#D9D2BE" /><rect x="27" y="10" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="22" width="52" height="10" rx="2" fill="#fff" stroke="#B4652A" stroke-width="1.6" /><text x="30" y="29" font-size="4.4" fill="#333">{c.dAndroid}</text><rect x="27" y="36" width="52" height="8" rx="2" fill="#e6e6e6" /><rect x="27" y="48" width="52" height="8" rx="2" fill="#e6e6e6" /></svg><div><b>{c.a2}</b><small>{c.a2s}</small></div></li>
+      </ol>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+  const w = window as unknown as { __installPrompt?: BIP };
+
+  function init() {
+    const keep = document.querySelector<HTMLElement>('[data-keep]');
+    const sheet = document.querySelector<HTMLDialogElement>('[data-keep-sheet]');
+    if (!keep || !sheet) return;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /Android/.test(ua);
+    const installed = matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+    // ?keep in the address shows the note on any device, so it can be checked on a computer
+    const force = new URLSearchParams(location.search).has('keep');
+    if (!force && (!(ios || android) || installed)) return;
+    keep.hidden = false;
+
+    // a slow fade as it scrolls into view
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { keep.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(keep);
+
+    const tabs = [...sheet.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const panes = [...sheet.querySelectorAll<HTMLElement>('[data-pane]')];
+    const show = (k: string) => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === k)));
+      panes.forEach((p) => (p.hidden = p.dataset.pane !== k));
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab!)));
+    show(android ? 'android' : 'ios');
+
+    const oneTap = sheet.querySelector<HTMLElement>('[data-install]')!;
+    const syncInstall = () => { oneTap.hidden = !w.__installPrompt; };
+    syncInstall();
+    document.addEventListener('install-ready', syncInstall);
+    sheet.querySelector('[data-install-btn]')!.addEventListener('click', async () => {
+      const p = w.__installPrompt; if (!p) return;
+      await p.prompt();
+      const { outcome } = await p.userChoice;
+      w.__installPrompt = undefined; syncInstall();
+      if (outcome === 'accepted') { close(); keep.hidden = true; }
+    });
+    addEventListener('appinstalled', () => { keep.hidden = true; });
+
+    const close = () => {
+      if (!sheet.open) return;
+      sheet.classList.add('closing');
+      const done = () => { sheet.classList.remove('closing'); sheet.close(); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else setTimeout(done, 380);
+    };
+    keep.querySelector('[data-keep-open]')!.addEventListener('click', () => sheet.showModal());
+    sheet.querySelector('[data-keep-close]')!.addEventListener('click', close);
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+    sheet.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+  }
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  .keep{display:grid;justify-items:center;gap:1.5rem;margin-top:clamp(2.5rem,8vw,4rem);opacity:0;transform:translateY(10px);transition:opacity 1.8s var(--ease-out),transform 1.8s var(--ease-out)}
+  .keep.in{opacity:1;transform:none}
+  .keep[hidden]{display:none}
+  .sep{width:min(80%,22rem);height:auto}
+  .keep-row{display:grid;grid-template-columns:auto 1fr;gap:1.1rem;align-items:start;text-align:left;max-width:28rem}
+  .keep-icon{width:64px;height:64px;border-radius:15px;box-shadow:0 0 0 1px rgba(196,145,111,.35);margin-top:.2rem}
+  :global(.keep-h){font-size:var(--step-1);color:var(--ivory)}
+  .keep-line{font:400 var(--step-0)/1.55 var(--font-body);color:#E4DDD0;margin:.6rem 0 .9rem}
+  .keep-how{background:none;border:0;border-bottom:1px solid var(--copper-light);padding:.5rem 0 .35rem;min-height:44px;color:var(--ivory);font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+  .keep-how:focus-visible,.sheet button:focus-visible{outline:2px solid var(--copper-light);outline-offset:3px}
+
+  /* the sheet: ivory paper rising slowly from the bottom */
+  .sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:min(100%,34rem);max-width:100%;max-height:88svh;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--ivory);color:var(--green);text-align:left;overflow:auto;box-shadow:0 -10px 40px rgba(20,16,24,.35)}
+  .sheet[open]{animation:sheet-up .6s var(--ease-out) both}
+  .sheet.closing{animation:sheet-down .38s var(--ease-in-out) both}
+  .sheet::backdrop{background:rgba(24,20,30,.55);animation:fade .6s var(--ease-out) both}
+  .sheet.closing::backdrop{animation:fade .38s reverse both}
+  @keyframes sheet-up{from{transform:translateY(100%)}}
+  @keyframes sheet-down{to{transform:translateY(100%)}}
+  @keyframes fade{from{opacity:0}}
+  .sheet-in{padding:1.5rem max(1.25rem,env(safe-area-inset-left)) calc(1.75rem + env(safe-area-inset-bottom)) max(1.25rem,env(safe-area-inset-right))}
+  .sheet-top{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:start}
+  .sheet-h{font:500 var(--step-1)/1.15 var(--font-display);margin:0;display:grid;gap:.2rem}
+  .sheet-h .sub{font-size:max(1.0625rem,.72em);color:var(--copper-ink)}
+  .sheet-x{width:48px;height:48px;display:grid;place-items:center;border:1px solid #D9D2BE;border-radius:50%;background:none;color:var(--green);cursor:pointer;padding:0}
+  .sheet-x svg{width:20px;height:20px}
+  .tabs{display:flex;gap:.5rem;margin:1.1rem 0 1.25rem}
+  .tabs button{min-height:44px;padding:.6rem 1.1rem;border:1px solid #CFC6AF;border-radius:999px;background:none;color:var(--green);font:600 var(--step-label)/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .tabs button[aria-selected="true"]{background:var(--green);border-color:var(--green);color:var(--ivory)}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:1.1rem;counter-reset:s}
+  .steps li{display:grid;grid-template-columns:5.5rem 1fr;gap:1rem;align-items:center;counter-increment:s}
+  .steps svg{width:5.5rem;height:auto;background:#fff;border:1px solid #D9D2BE;border-radius:9px;font-family:var(--font-body)}
+  .steps b{display:block;font:500 var(--step-0)/1.3 var(--font-display)}
+  .steps b::before{content:counter(s) ". ";color:var(--copper-ink)}
+  .steps small{display:block;font:400 var(--step--1)/1.45 var(--font-body);color:var(--copper-ink);margin-top:.2rem}
+  .sheet-note{font:400 var(--step--1)/1.5 var(--font-body);color:var(--muted);margin:1.25rem 0 0;padding-top:1rem;border-top:1px solid #D9D2BE}
+  .one-tap p{font:400 var(--step-0)/1.5 var(--font-body);margin:0}
+  .install{display:block;width:100%;min-height:52px;margin:.8rem 0 1.25rem;border:0;border-radius:999px;background:var(--green);color:var(--ivory);font:600 var(--step-label)/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+  .one-tap .hand{font-size:var(--step--1);color:var(--copper-ink);margin-bottom:.8rem}
+  @media (max-width:24rem){.steps li{grid-template-columns:4.5rem 1fr}.steps svg{width:4.5rem}}
+  @media (prefers-reduced-motion:reduce){
+    .keep{transform:none;transition:opacity .8s linear}
+    .sheet[open],.sheet.closing,.sheet::backdrop{animation:none}
+  }
+</style>
