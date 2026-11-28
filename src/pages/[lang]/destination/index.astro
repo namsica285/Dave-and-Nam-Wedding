@@ -6,6 +6,8 @@ import Stage from '../../../components/Stage.astro';
 import SunsetBand from '../../../components/SunsetBand.astro';
 import AreaMap from '../../../components/AreaMap.astro';
 import DesertNight from '../../../components/DesertNight.astro';
+import Photo from '../../../components/Photo.astro';
+import { photos as ph } from '../../../data/photos';
 import { locales, type Locale } from '../../../i18n/ui';
 import { event } from '../../../data/event';
 import { dest as d } from '../../../data/destination';
@@ -51,13 +53,17 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
     </section>
 
     <!-- I. Morning -->
-    <section class="wrap chapter">
+    <div class="wrap plate-wrap"><Photo photo={ph.morning} kind="plate" {lang} /></div>
+    <section class="wrap chapter after-plate">
       <div class="cols">
         <div class="essay">
           <BiHeading level="h2" en={d.morning.place.h.en} vi={d.morning.place.h.vi} {lang} />
-          {ps(d.morning.place.p).map((p) => <p>{p}</p>)}
+          {ps(d.morning.place.p).slice(0, 2).map((p) => <p>{p}</p>)}
+          <Photo photo={ph.saguaro} ratio={[4, 5]} {lang} class="tall" />
+          {ps(d.morning.place.p).slice(2).map((p) => <p>{p}</p>)}
           <BiHeading level="h2" en={d.morning.flowers.h.en} vi={d.morning.flowers.h.vi} {lang} class="gap" />
           {ps(d.morning.flowers.p).map((p) => <p>{p}</p>)}
+          <Photo photo={ph.flowers} {lang} />
         </div>
         <aside class="practical" aria-labelledby="arrive-h">
           <BiHeading id="arrive-h" level="h3" en={d.morning.arrive.h.en} vi={d.morning.arrive.h.vi} {lang} />
@@ -73,7 +79,8 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
 
   <!-- Midday into golden hour -->
   <Stage sky="golden">
-    <section class="wrap chapter">
+    <div class="wrap plate-wrap"><Photo photo={ph.sky} kind="plate" {lang} /></div>
+    <section class="wrap chapter after-plate">
       <div class="cols">
         <div class="essay">
           <BiHeading level="h2" en={d.midday.sky.h.en} vi={d.midday.sky.h.vi} {lang} />
@@ -85,11 +92,13 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
           {ps(d.midday.table.p).map((p) => <p>{p}</p>)}
           <BiHeading level="h2" en={d.midday.table.home.h.en} vi={d.midday.table.home.h.vi} {lang} class="gap" />
           <p>{t(d.midday.table.home.p)}</p>
+          <Photo photo={ph.banhmi} ratio={[4, 3]} {lang} />
         </div>
       </div>
     </section>
 
-    <section class="wrap chapter last">
+    <div class="wrap plate-wrap"><Photo photo={ph.light} kind="plate" {lang} /></div>
+    <section class="wrap chapter last after-plate">
       <div class="cols">
         <div class="essay">
           <BiHeading level="h2" en={d.golden.light.h.en} vi={d.golden.light.h.vi} {lang} />
@@ -111,7 +120,8 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
 
   <!-- Dusk and night: the dark sky, the words, the invitation to stay -->
   <Stage sky="dusk" seed={21}>
-    <section class="wrap chapter">
+    <div class="wrap plate-wrap"><Photo photo={ph.night} kind="plate" {lang} dark /></div>
+    <section class="wrap chapter after-plate">
       <div class="cols">
         <div class="essay">
           <BiHeading level="h2" en={d.night.dark.h.en} vi={d.night.dark.h.vi} {lang} dark />
@@ -176,6 +186,9 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
   @media (min-width:44rem){.row{grid-template-columns:11rem minmax(0,1fr);gap:1.5rem}}
 
   .chapter{padding-block:clamp(2.5rem,5.5vw,4.5rem)}
+  .plate-wrap{padding-top:clamp(2.5rem,6vw,4.5rem)}
+  .chapter.after-plate{padding-top:clamp(1.75rem,4vw,3rem)}
+  .essay :global(.tall){max-width:24rem}
   .chapter.last{padding-bottom:clamp(4rem,9vw,7rem)}
   .cols{display:grid;gap:clamp(2rem,5vw,3.5rem);grid-template-columns:minmax(0,1fr)}
   @media (min-width:64rem){.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(3rem,6vw,6rem);align-items:start}}
