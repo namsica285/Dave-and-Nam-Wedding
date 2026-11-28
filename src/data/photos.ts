@@ -10,7 +10,7 @@ export type Photo = {
   alt: T;
   cap: T;
   bg: string;
-  focus?: string;       // imgix crop focus, e.g. 'bottom' or 'entropy'
+  focus?: string;       // imgix crop focus, e.g. 'top', 'entropy' or 'focalpoint&fp-y=0.4'
 };
 
 const u = (id: string) => `https://images.unsplash.com/photo-${id}`;
@@ -24,6 +24,7 @@ export const photos = {
     alt: { en: 'Sunlight spilling over a desert ridge, with a saguaro standing in the brush below.', vi: 'Nắng sớm tràn qua sườn núi sa mạc, một cây saguaro đứng giữa bụi cây bên dưới.' },
     cap: { en: 'First light over the Sonoran Desert', vi: 'Nắng sớm trên sa mạc Sonoran' },
     bg: '#c9a46a',
+    focus: 'focalpoint&fp-x=0.5&fp-y=0.36',
   },
   saguaro: {
     src: u('1762572813434-ce8e91fb3c72'),
@@ -38,7 +39,7 @@ export const photos = {
     page: 'https://unsplash.com/photos/tF5W80fg4Zw',
     by: 'Jim Witkowski', profile: p('jcw'),
     alt: { en: 'Golden poppies carpeting the desert floor.', vi: 'Hoa anh túc vàng phủ kín nền sa mạc.' },
-    cap: { en: 'Gold poppies after a wet winter', vi: 'Hoa anh túc vàng sau một mùa đông nhiều mưa' },
+    cap: { en: 'Gold poppies, an early sign of the desert spring', vi: 'Hoa anh túc vàng, dấu hiệu sớm của mùa xuân sa mạc' },
     bg: '#b98a3a',
   },
   sky: {
@@ -54,7 +55,7 @@ export const photos = {
     page: 'https://unsplash.com/photos/pTcexK1TB98',
     by: 'Amy Tran', profile: p('minhanh258'),
     alt: { en: 'A bánh mì filled with pork, pickled vegetables and cilantro.', vi: 'Ổ bánh mì kẹp thịt, đồ chua và ngò.' },
-    cap: { en: 'A taste of home', vi: 'Hương vị quê nhà' },
+    cap: { en: 'Bánh mì, a taste of home', vi: 'Bánh mì, hương vị quê nhà' },
     bg: '#a98a5e',
     focus: 'entropy',
   },
@@ -73,5 +74,6 @@ export const photos = {
     alt: { en: 'Saguaros under a deep blue, star-filled night sky.', vi: 'Những cây saguaro dưới bầu trời đêm xanh thẫm đầy sao.' },
     cap: { en: 'Saguaros under a moonless sky', vi: 'Saguaro dưới bầu trời đêm không trăng' },
     bg: '#1b2440',
+    focus: 'top',
   },
 } satisfies Record<string, Photo>;
