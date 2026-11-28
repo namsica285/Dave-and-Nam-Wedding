@@ -6,6 +6,7 @@ import FoilDefs from '../../components/FoilDefs.astro';
 import Stars from '../../components/Stars.astro';
 import SunsetBand from '../../components/SunsetBand.astro';
 import DuneLine from '../../components/DuneLine.astro';
+import SaveToHome from '../../components/SaveToHome.astro';
 import { art } from '../../data/logo-art';
 import { smoothStops } from '../../lib/gradient';
 import { ui, locales, type Locale } from '../../i18n/ui';
@@ -98,6 +99,7 @@ const g3 = smoothStops([['#4E3D4E', 0], ['#3F3443', 0.5], ['#2E2A36', 1]]);
       <BiHeading id="rsvp-h" level="h2" en="Kindly Reply" vi="Hồi Âm" {lang} dark />
       <p class="by">{t.replyBy}</p>
       <a class="btn on-dark-btn" href={`/${lang}/rsvp/`}>RSVP</a>
+      <SaveToHome {lang} />
     </div>
   </section>
 </Base>
