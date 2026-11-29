@@ -4,6 +4,7 @@ import BiHeading from '../../components/BiHeading.astro';
 import LogoLotus from '../../components/LogoLotus.astro';
 import DuneLine from '../../components/DuneLine.astro';
 import Stars from '../../components/Stars.astro';
+import DesertNight from '../../components/DesertNight.astro';
 import { smoothStops } from '../../lib/gradient';
 import { ui, locales, type Locale } from '../../i18n/ui';
 export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
@@ -102,6 +103,8 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
         <hr class="foil-line" />
       </div>
     </section>
+    <!-- the Destination page's night desert and the two dogs; stays hidden until a reply has been sent -->
+    <div class="night-desert" id="night-desert" hidden><DesertNight /></div>
   </section>
 </Base>
 
@@ -190,6 +193,8 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
       sky.classList.remove('fading'); thanks.classList.remove('pre');
       thanks.focus({ preventScroll: true });
       bloom();
+      const desert = document.getElementById('night-desert');
+      if (desert) { desert.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => desert.classList.add('in'))); }
     }
 
     // the lotus opens as the thank-you appears
@@ -214,6 +219,11 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
   .sky-stage.night .sweep{transform:translateY(-76.2%)}
   :global(.rsvp-stars){opacity:0;transition:opacity 1.6s var(--ease-out) 1.4s;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
   .sky-stage.night :global(.rsvp-stars){opacity:1}
+  .night-desert{z-index:0;position:absolute;left:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity 1.6s var(--ease-out)}
+  .night-desert[hidden]{display:none}
+  .night-desert.in{opacity:1}
+  .night-desert :global(.desert){margin-top:0}
+  .sky-stage.night .rsvp{z-index:1;padding-bottom:max(15rem,26vw)}
   .rsvp > *{transition:opacity .5s var(--ease-out)}
   .sky-stage.fading .rsvp > *{opacity:0}
   .top{display:grid;gap:1.1rem;justify-items:center;text-align:center;width:100%}
@@ -260,6 +270,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
   :global(.rsvp-lotus){width:10rem;height:10.8rem}
   .thanks-card .foil-line{width:min(12rem,60%)}
   @media (prefers-reduced-motion:reduce){.choice span{transition:none}
+    .night-desert{transition-duration:.01s}
     .sweep{transition:opacity .4s linear}
     :global(.rsvp-dune .dl){animation:none;stroke-dashoffset:0}
     :global(.rsvp-stars){transition-delay:0s}}
