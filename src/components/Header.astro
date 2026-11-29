@@ -72,18 +72,19 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
 </style>
 
 <script>
-  // Remember, per browser tab, whether the guest already viewed a page of this site before this one.
-  let cameFromSite = false;
-  try {
-    cameFromSite = sessionStorage.getItem('dn-visited') === '1';
-    sessionStorage.setItem('dn-visited', '1');
-  } catch {}
+  // The site swaps pages without a full reload (ClientRouter), so this script runs only once per tab.
+  // Track here whether the guest has already viewed a page of this site before the current one.
+  let seenAPage = false;
+  try { seenAPage = sessionStorage.getItem('dn-visited') === '1'; } catch {}
   function wireBack() {
+    const hadPreviousPage = seenAPage;
+    seenAPage = true;
+    try { sessionStorage.setItem('dn-visited', '1'); } catch {}
     const back = document.querySelector<HTMLAnchorElement>('.site-header .back');
     if (!back) return;
     back.addEventListener('click', (e) => {
       // Go to the page the guest just came from; if they landed here directly, the link goes Home.
-      if (cameFromSite && history.length > 1) { e.preventDefault(); history.back(); }
+      if (hadPreviousPage && history.length > 1) { e.preventDefault(); history.back(); }
     });
   }
   function wire() {
