@@ -4,7 +4,7 @@ import { practiceMode, getRange, appendRow } from './sheets';
 export const CODE_RE = /^[2346789BCDFGHJKMNPQRTVWXYZ]{4}$/;
 export const normalizeCode = (s: unknown) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-export type Household = { id: string; name: string; max: number; attending?: 'yes' | 'no'; count?: number; email?: string };
+export type Household = { id: string; name: string; max: number; attending?: 'yes' | 'no'; count?: number; email?: string; notes?: string };
 
 // Made-up households for practice mode (no key configured): nothing is read from or saved to the real sheet.
 const PRACTICE: Record<string, Household> = {
@@ -22,13 +22,13 @@ async function find(code: string): Promise<Found | null> {
   const row = list.find((r) => (r[7] || '').trim() === hid);
   if (!row) return null;
   const people = parseInt(row[1] || '0', 10);
-  const responses = await getRange("'Form responses'!A2:I");
+  const responses = await getRange("'Form responses'!A2:J");
   const latest = [...responses].reverse().find((r) => (r[1] || '').trim() === hid) || null;
   const said = (latest?.[6] || '').toLowerCase();
   return {
     id: hid, name: (row[0] || '').trim(), max: Math.min(Math.max(people || 1, 1), 12), latest,
     attending: said.startsWith('y') ? 'yes' : said.startsWith('n') ? 'no' : undefined,
-    count: latest?.[7] ? parseInt(latest[7], 10) : undefined, email: latest?.[4] || undefined,
+    count: latest?.[7] ? parseInt(latest[7], 10) : undefined, email: latest?.[4] || undefined, notes: latest?.[9] || undefined,
   };
 }
 
@@ -36,11 +36,11 @@ async function find(code: string): Promise<Found | null> {
 export async function lookup(code: string) {
   const f = await find(code);
   if (!f) return null;
-  return { name: f.name, max: f.max, attending: f.attending, count: f.count, email: f.email };
+  return { name: f.name, max: f.max, attending: f.attending, count: f.count, email: f.email, notes: f.notes };
 }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-export async function submit(code: string, input: { attending?: unknown; count?: unknown; email?: unknown }) {
+export async function submit(code: string, input: { attending?: unknown; count?: unknown; email?: unknown; notes?: unknown }) {
   const f = await find(code);
   if (!f) return { ok: false as const, error: 'code' };
   const yes = input.attending === 'yes';
@@ -49,11 +49,13 @@ export async function submit(code: string, input: { attending?: unknown; count?:
   if (yes && (!Number.isInteger(count) || count < 1 || count > f.max)) return { ok: false as const, error: 'count' };
   const email = String(input.email ?? '').trim();
   if (email && !EMAIL.test(email)) return { ok: false as const, error: 'email' };
+  // Dietary needs, children's ages, anything else (column J). Plain text only, kept short.
+  const notes = String(input.notes ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 500);
   if (!practiceMode()) {
     // The Addresses tab reads the LAST row for a household. So each reply row carries forward the address,
     // email and save-the-date answer from the previous row, and only the RSVP columns change.
     const p = f.latest || [];
-    await appendRow("'Form responses'!A:I", [new Date().toISOString(), f.id, p[2] || '', p[3] || '', email || p[4] || '', p[5] || '', yes ? 'Yes' : 'No', yes ? count : 0, code]);
+    await appendRow("'Form responses'!A:J", [new Date().toISOString(), f.id, p[2] || '', p[3] || '', email || p[4] || '', p[5] || '', yes ? 'Yes' : 'No', yes ? count : 0, code, notes]);
   }
   return { ok: true as const, practice: practiceMode() };
 }

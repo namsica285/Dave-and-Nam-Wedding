@@ -9,7 +9,7 @@ export const event = {
   place: 'Oro Valley, Arizona',
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=The+Buttes+at+Reflections+Oro+Valley+AZ',
   sunset: { en: 'Sunset, about 6:11 PM', vi: 'Hoàng hôn, khoảng 6:11 chiều' },
-  rsvpBy: { en: 'Please reply by January 15, 2028', vi: 'Vui lòng hồi âm trước ngày 15 tháng 1, 2028' },
+  rsvpBy: { en: 'Please reply by December 25, 2027', vi: 'Vui lòng hồi âm trước ngày 25 tháng 12, 2027' },
   // Order of ceremony (the tea ceremony is held privately at home the day before)
   ceremony: [
     { en: 'Prelude', vi: 'Dạo Đầu' },
