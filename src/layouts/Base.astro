@@ -22,9 +22,9 @@ const og = `${host}/og.jpg`;
     <meta name="theme-color" content="#EEECDD" />
     <title>{title === t.couple ? title : `${title} · ${t.couple}`}</title>
     <meta name="description" content={description} />
-    <!-- tab icon follows the device: Day monogram in light mode, line-only Night monogram in dark mode -->
-    <link rel="icon" href="/icons/favicon-day-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)" />
-    <link rel="icon" href="/icons/favicon-night-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
+    <!-- browser tab icon: the simplified copper lotus-on-dune line mark, drawn for 16-32px; same in light and dark mode -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <!-- saved to a phone's home screen: the Day monogram (phones show one icon only, whatever the mode) -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href={`/manifest-${lang}.webmanifest`} />
