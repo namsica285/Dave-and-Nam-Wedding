@@ -157,8 +157,8 @@ export const faq = {
           a: { en: 'Yes. Tap “Tiếng Việt” at the top of any page to read the site in Vietnamese.', vi: 'Có. Bấm “English” ở đầu bất kỳ trang nào để đọc bằng tiếng Anh.' } },
         // "Will the ceremony be in English and Vietnamese?" stays hidden until Nam and Dave decide.
         { q: { en: 'Who do I contact with questions?', vi: 'Tôi liên hệ với ai khi có thắc mắc?' },
-          a: { en: 'Reach out to us however you usually do. A Contact page is coming to this site soon as well.',
-               vi: 'Quý vị cứ liên lạc với chúng tôi theo cách quen thuộc. Trang web cũng sẽ sớm có trang Liên Hệ.' } },
+          a: { en: 'Reach out to us however you usually do, or send us a note through [our Contact page](contact).',
+               vi: 'Quý vị cứ liên lạc với chúng tôi theo cách quen thuộc, hoặc gửi lời nhắn qua [trang Liên Hệ](contact).' } },
       ],
     },
   ] as Group[],
