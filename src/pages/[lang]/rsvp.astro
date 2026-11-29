@@ -14,7 +14,7 @@ const S = {
     lead: 'Please enter the four-character code on your invitation.',
     label: 'Invitation code', hint: 'Four letters and numbers, printed on your invitation.', go: 'Continue',
     hello: 'Welcome, {name}', q: 'Will you be joining us?', yes: 'Joyfully accepts', no: 'Regretfully declines',
-    many: 'How many will attend?', cap: 'Your invitation includes up to {max}.', notes: 'Dietary needs, children’s ages, or anything else we should know (optional)', notesHint: 'For example: one vegetarian meal, or our daughter is 6.',
+    many: 'How many will attend?', cap: 'Your invitation includes up to {max}.', notes: 'Dietary needs, questions, or notes for us (optional)', notesHint: 'For example: one vegetarian meal, or a question you’d like us to answer. We read every note.',
     email: 'Email (optional)', emailHint: 'For updates about the day.',
     send: 'Send Reply', other: 'Not your invitation? Use a different code', sending: 'Sending…',
     prior: 'You replied before: {answer}. You can change it below until November 25, 2027.',
@@ -29,7 +29,7 @@ const S = {
     lead: 'Xin nhập mã gồm bốn ký tự trên thiệp mời của quý vị.',
     label: 'Mã thiệp mời', hint: 'Gồm bốn chữ và số, ghi trên thiệp mời.', go: 'Tiếp tục',
     hello: 'Xin chào, {name}', q: 'Quý vị có thể đến dự không?', yes: 'Hân hạnh tham dự', no: 'Rất tiếc, không thể đến',
-    many: 'Có bao nhiêu người sẽ đến?', cap: 'Thiệp mời dành cho tối đa {max} người.', notes: 'Chế độ ăn uống, tuổi của các bé, hoặc điều gì khác chúng tôi nên biết (không bắt buộc)', notesHint: 'Ví dụ: một phần ăn chay, hoặc con gái chúng tôi 6 tuổi.',
+    many: 'Có bao nhiêu người sẽ đến?', cap: 'Thiệp mời dành cho tối đa {max} người.', notes: 'Chế độ ăn uống, câu hỏi, hoặc lời nhắn gửi chúng tôi (không bắt buộc)', notesHint: 'Ví dụ: một phần ăn chay, hoặc điều quý vị muốn hỏi chúng tôi. Chúng tôi sẽ đọc mọi lời nhắn.',
     email: 'Email (không bắt buộc)', emailHint: 'Để nhận thông tin về ngày cưới.',
     send: 'Gửi Hồi Âm', other: 'Không phải thiệp của quý vị? Nhập mã khác', sending: 'Đang gửi…',
     prior: 'Quý vị đã hồi âm trước đó: {answer}. Có thể thay đổi bên dưới trước ngày 25 tháng 11, 2027.',
@@ -79,6 +79,8 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
           <label for="count">{S.many}</label>
           <select id="count" name="count"></select>
           <p class="hint" id="cap"></p>
+        </div>
+        <div class="notes-box">
           <label for="notes" class="notes-label">{S.notes}</label>
           <textarea id="notes" name="notes" rows="3" maxlength="500" aria-describedby="notes-hint"></textarea>
           <p class="hint" id="notes-hint">{S.notesHint}</p>
@@ -162,7 +164,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
       if (!attending) { replyErr.textContent = S.e_pick; return; }
       const btn = $<HTMLButtonElement>('send'), label = btn.textContent; btn.disabled = true; btn.textContent = S.sending;
       try {
-        const { status, data } = await post({ action: 'submit', code: house.code, attending, count: attending === 'yes' ? Number(count.value) : 0, email: emailIn.value, notes: attending === 'yes' ? notesIn.value : '' });
+        const { status, data } = await post({ action: 'submit', code: house.code, attending, count: attending === 'yes' ? Number(count.value) : 0, email: emailIn.value, notes: notesIn.value });
         if (status !== 200) { replyErr.textContent = errText(data.error); return; }
         $('thanks-h').textContent = attending === 'yes' ? S.thanksYes : S.thanksNo;
         $('thanks-sub').textContent = S.again;
@@ -233,6 +235,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
   #code{font-family:var(--font-display);font-size:2rem;letter-spacing:.35em;text-transform:uppercase;text-align:center;max-width:15rem}
   textarea{min-height:6.5rem;resize:vertical;line-height:1.4}
   #many-box{display:grid;gap:1rem}
+  .notes-box{display:grid;gap:.6rem}
   .notes-label{text-transform:none;letter-spacing:.01em;font-size:var(--step-0);color:var(--green);margin-top:.5rem}
   input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--copper-deep);outline-offset:2px}
   .hint{margin:0;font-size:var(--step--1);color:var(--muted)}

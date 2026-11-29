@@ -49,7 +49,7 @@ export async function submit(code: string, input: { attending?: unknown; count?:
   if (yes && (!Number.isInteger(count) || count < 1 || count > f.max)) return { ok: false as const, error: 'count' };
   const email = String(input.email ?? '').trim();
   if (email && !EMAIL.test(email)) return { ok: false as const, error: 'email' };
-  // Dietary needs, children's ages, anything else (column J). Plain text only, kept short.
+  // Dietary needs, questions or any note for the couple (column J). Plain text only, kept short.
   const notes = String(input.notes ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 500);
   if (!practiceMode()) {
     // The Addresses tab reads the LAST row for a household. So each reply row carries forward the address,
