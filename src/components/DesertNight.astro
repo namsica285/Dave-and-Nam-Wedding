@@ -248,7 +248,9 @@ const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [110
         d.svg.style.transform = `scaleX(${d.face.toFixed(3)})`;
       });
     };
-    return { play() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } } };
+    // If the scene was hidden (display:none) when it was set up, the first run was planned with zero width and the
+    // dogs would sit at the left edge until that run timed out. Plan a fresh run once it can be measured.
+    return { play() { if (!raf) { if (!u || !W || W !== el.clientWidth) reset(); last = performance.now(); raf = requestAnimationFrame(frame); } }, stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } } };
   }
 
   function watch() {
