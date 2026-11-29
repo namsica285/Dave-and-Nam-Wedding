@@ -10,6 +10,11 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
 ---
 <header class="site-header">
   <div class="bar wrap">
+    {page && (
+      <a class="back" href={`/${lang}/`} aria-label={t.back}>
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    )}
     <a class="brand" href={`/${lang}/`} aria-label={t.couple}><Monogram /></a>
     <nav id="site-nav" aria-label="Main">
       <ul>
@@ -44,14 +49,18 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
   nav a[aria-current="page"]{background-size:100% 1.5px}
   @media (hover:hover) and (pointer:fine){nav a:hover{background-size:100% 1.5px}}
   .lang{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.04em;text-decoration:none;border:1.5px solid var(--copper);border-radius:999px;padding:.7rem 1.1rem;min-height:48px;display:inline-flex;align-items:center;transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-base) var(--ease-out)}
+  :global(html[data-tone="dark"]) .back{color:var(--copper-light)}
   :global(html[data-tone="dark"]) .lang{border-color:var(--copper-light)}
   .lang:active{transform:scale(.97)}
   @media (hover:hover) and (pointer:fine){.lang:hover{background:color-mix(in srgb,var(--copper) 16%,transparent)}}
   .skyline{margin-top:-.15rem;margin-bottom:-1px}
   .menu{display:none}
+  .back{display:none}
   @media (max-width:66rem){
     .bar{flex-wrap:wrap;gap:.75rem}
     .lang{margin-left:auto}
+    .back{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:48px;min-height:48px;margin-left:-.75rem;margin-right:-.75rem;color:var(--copper-deep,#7E5A47);text-decoration:none}
+    .back:active{transform:scale(.94)}
     .menu{display:inline-flex;align-items:center;min-height:48px;padding:0 1.1rem;background:none;border:1.5px solid currentColor;border-radius:999px;font:600 var(--step-label)/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:inherit;cursor:pointer}
     .menu:active{transform:scale(.97)}
     nav{order:5;flex-basis:100%;margin:0;display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-base) var(--ease-out)}
@@ -63,7 +72,22 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
 </style>
 
 <script>
+  // Remember, per browser tab, whether the guest already viewed a page of this site before this one.
+  let cameFromSite = false;
+  try {
+    cameFromSite = sessionStorage.getItem('dn-visited') === '1';
+    sessionStorage.setItem('dn-visited', '1');
+  } catch {}
+  function wireBack() {
+    const back = document.querySelector<HTMLAnchorElement>('.site-header .back');
+    if (!back) return;
+    back.addEventListener('click', (e) => {
+      // Go to the page the guest just came from; if they landed here directly, the link goes Home.
+      if (cameFromSite && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  }
   function wire() {
+    wireBack();
     const btn = document.querySelector<HTMLButtonElement>('.site-header .menu');
     const nav = document.getElementById('site-nav');
     if (!btn || !nav) return;
