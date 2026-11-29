@@ -1,0 +1,159 @@
+---
+import Base from '../../layouts/Base.astro';
+import BiHeading from '../../components/BiHeading.astro';
+import LogoLotus from '../../components/LogoLotus.astro';
+import Stage from '../../components/Stage.astro';
+import { locales, type Locale } from '../../i18n/ui';
+export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Locale;
+const S = {
+  en: {
+    lead: 'A question, a note, or just a hello. We would love to hear from you.',
+    name: 'Your name', email: 'Your email', emailHint: 'So we can write back to you.', message: 'Your message', send: 'Send Message', sending: 'Sending…',
+    attach: 'Attach screenshots (optional)', attachHint: 'Up to 3 images. Large ones are shrunk automatically.', remove: 'Remove', choose: 'Choose images',
+    e_files: 'Please choose up to 3 images (PNG, JPG, WebP or GIF).', e_image: 'We couldn’t read that image. Please try a PNG or JPG.',
+    thanks: 'Thank you. Your message is on its way to us, and we will write back soon.', again: 'Send another message',
+    practice: 'Practice mode: nothing is being sent yet.',
+    e_name: 'Please tell us your name.', e_email: 'That email doesn’t look right. Please check it.', e_message: 'Please write a short message.',
+    e_many: 'You have sent several messages already. Please try again in an hour.', e_server: 'Something went wrong on our end. Please try again in a moment.',
+  },
+  vi: {
+    lead: 'Một câu hỏi, một lời nhắn, hay đơn giản là lời chào. Chúng tôi rất vui được nghe từ quý vị.',
+    name: 'Họ tên của quý vị', email: 'Email của quý vị', emailHint: 'Để chúng tôi có thể trả lời quý vị.', message: 'Lời nhắn', send: 'Gửi Lời Nhắn', sending: 'Đang gửi…',
+    attach: 'Đính kèm ảnh chụp màn hình (không bắt buộc)', attachHint: 'Tối đa 3 ảnh. Ảnh lớn sẽ tự động được thu nhỏ.', remove: 'Bỏ', choose: 'Chọn ảnh',
+    e_files: 'Xin chọn tối đa 3 ảnh (PNG, JPG, WebP hoặc GIF).', e_image: 'Chúng tôi không đọc được ảnh này. Xin thử ảnh PNG hoặc JPG.',
+    thanks: 'Cảm ơn quý vị. Lời nhắn đang trên đường đến với chúng tôi, và chúng tôi sẽ sớm hồi đáp.', again: 'Gửi thêm lời nhắn',
+    practice: 'Chế độ thử nghiệm: chưa có gì được gửi đi.',
+    e_name: 'Xin cho chúng tôi biết họ tên của quý vị.', e_email: 'Email này chưa đúng. Xin kiểm tra lại.', e_message: 'Xin viết một lời nhắn ngắn.',
+    e_many: 'Quý vị đã gửi nhiều lời nhắn. Xin thử lại sau một giờ.', e_server: 'Đã có trục trặc ở phía chúng tôi. Xin thử lại sau giây lát.',
+  },
+}[lang];
+---
+<Base lang={lang} page="contact" title={lang === 'en' ? 'Contact Us' : 'Liên Hệ'}>
+  <Stage sky="day">
+    <section class="wrap contact" id="contact" data-s={JSON.stringify(S)}>
+      <LogoLotus gid="foil-contact" open={0.7} sw={26} light class="contact-lotus" />
+      <BiHeading level="h1" en="Contact Us" vi="Liên Hệ" {lang} />
+      <p class="lead">{S.lead}</p>
+      <p class="practice" id="practice" hidden><b>{S.practice}</b></p>
+
+      <form id="contact-form" class="card" novalidate>
+        <div>
+          <label for="c-name">{S.name}</label>
+          <input id="c-name" name="name" type="text" autocomplete="name" maxlength="100" />
+        </div>
+        <div>
+          <label for="c-email">{S.email}</label>
+          <input id="c-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" aria-describedby="c-hint" />
+          <p class="hint" id="c-hint">{S.emailHint}</p>
+        </div>
+        <div>
+          <label for="c-message">{S.message}</label>
+          <textarea id="c-message" name="message" rows="6" maxlength="3000"></textarea>
+        </div>
+        <div>
+          <label for="c-files">{S.attach}</label>
+          <input id="c-files" class="file-in" type="file" accept="image/*" multiple aria-describedby="f-hint" />
+          <button class="btn ghost" type="button" id="pick">{S.choose}</button>
+          <p class="hint" id="f-hint">{S.attachHint}</p>
+          <ul class="picked" id="picked"></ul>
+        </div>
+        <!-- Hidden trap for simple bots; people never see or fill it. -->
+        <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+        <button class="btn" type="submit" id="send">{S.send}</button>
+        <p class="err" id="err" role="alert"></p>
+      </form>
+
+      <div id="done" class="card done" hidden tabindex="-1" aria-live="polite">
+        <LogoLotus gid="foil-contact-done" open={1} sw={26} light class="done-lotus" />
+        <p class="thanks">{S.thanks}</p>
+        <button class="linkish" type="button" id="again">{S.again}</button>
+      </div>
+    </section>
+  </Stage>
+</Base>
+
+<script>
+  function init() {
+    const root = document.getElementById('contact');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const S = JSON.parse(root.dataset.s!);
+    const form = document.getElementById('contact-form') as HTMLFormElement, done = document.getElementById('done')!;
+    const err = document.getElementById('err')!, btn = document.getElementById('send') as HTMLButtonElement;
+    const text = (e: string) => ({ name: S.e_name, email: S.e_email, message: S.e_message, many: S.e_many, files: S.e_files }[e] || S.e_server);
+    // Screenshots are shrunk in the browser (longest side 1600px, JPEG) so three of them stay far below the upload limit.
+    let picked: File[] = [];
+    const fileIn = document.getElementById('c-files') as HTMLInputElement, list = document.getElementById('picked')!;
+    const draw = () => {
+      list.replaceChildren(...picked.map((f, i) => {
+        const li = document.createElement('li'); const n = document.createElement('span'); n.textContent = f.name;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = S.remove; b.setAttribute('aria-label', `${S.remove} ${f.name}`);
+        b.addEventListener('click', () => { picked.splice(i, 1); draw(); }); li.append(n, b); return li;
+      }));
+    };
+    document.getElementById('pick')!.addEventListener('click', () => fileIn.click());
+    fileIn.addEventListener('change', () => {
+      picked = [...picked, ...Array.from(fileIn.files || [])].slice(0, 3); fileIn.value = ''; draw();
+      if (picked.length === 3) err.textContent = '';
+    });
+    async function shrink(f: File): Promise<string> {
+      const bmp = await createImageBitmap(f);
+      let w = bmp.width, h = bmp.height; const k = Math.min(1, 1600 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h);
+      for (const q of [0.85, 0.72, 0.6, 0.45]) { const u = c.toDataURL('image/jpeg', q); if (u.length * 0.75 < 1_000_000) return u; }
+      throw new Error('big');
+    }
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); err.textContent = '';
+      const fd = new FormData(form);
+      const body: Record<string, unknown> = Object.fromEntries(fd.entries());
+      const label = btn.textContent; btn.disabled = true; btn.textContent = S.sending;
+      try {
+        try { body.files = await Promise.all(picked.map(shrink)); } catch { err.textContent = S.e_image; return; }
+        const r = await fetch('/api/contact/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { err.textContent = text(d.error); return; }
+        document.getElementById('practice')!.hidden = !d.practice;
+        form.hidden = true; done.hidden = false; form.reset(); picked = []; draw(); done.focus({ preventScroll: true });
+      } catch { err.textContent = S.e_server; } finally { btn.disabled = false; btn.textContent = label; }
+    });
+    document.getElementById('again')!.addEventListener('click', () => { done.hidden = true; form.hidden = false; (document.getElementById('c-name') as HTMLInputElement).focus(); });
+  }
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  h1{font-size:var(--step-3)}
+  .contact{display:grid;justify-items:center;text-align:center;gap:1.25rem;max-width:40rem;padding-block:clamp(3rem,8vw,5.5rem) clamp(4rem,9vw,7rem)}
+  :global(.contact-lotus){width:6rem;height:6.5rem}
+  .lead{font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;margin:.25rem auto 0;max-width:34ch;text-wrap:balance}
+  .practice{margin:0;padding:.7rem 1rem;border:1.5px dashed #B8641B;border-radius:12px;background:#FFF1E0;color:#6B3A0E;font-size:var(--step--1)}
+  .practice[hidden],.card[hidden]{display:none}
+  .card{width:100%;display:grid;gap:1.1rem;text-align:left;padding:clamp(1.25rem,4vw,2rem);border:1.5px solid color-mix(in srgb,var(--copper) 55%,transparent);border-radius:20px;background:#FFFDF7;margin-top:.5rem}
+  .card > div{display:grid;gap:.5rem}
+  label{font:600 var(--step--1)/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink)}
+  input,textarea{width:100%;padding:.7rem 1rem;font:500 1.1875rem/1.4 var(--font-body);color:var(--green);background:#fff;border:1.5px solid var(--green);border-radius:14px}
+  input{min-height:3.5rem}
+  textarea{min-height:10rem;resize:vertical}
+  input:focus-visible,textarea:focus-visible{outline:3px solid var(--copper-deep);outline-offset:2px}
+  .hint{margin:0;font-size:var(--step--1);color:var(--muted)}
+  .err{margin:0;min-height:1.5em;font-weight:600;color:#7A3B00}
+  .err:not(:empty)::before{content:"! ";font-weight:700}
+  .btn{justify-self:start}
+  .btn:disabled{opacity:.6;cursor:progress}
+  .file-in{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .ghost{background:transparent;justify-self:start}
+  :global(.picked){list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+  :global(.picked li){display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.55rem .9rem;border:1px solid color-mix(in srgb,var(--copper) 45%,transparent);border-radius:12px;background:#fff;font-size:var(--step--1)}
+  :global(.picked span){overflow-wrap:anywhere}
+  :global(.picked button){flex:none;min-height:44px;padding:0 .4rem;background:none;border:0;font:600 var(--step--1)/1 var(--font-body);color:var(--copper-ink);text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+  .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .done{justify-items:center;text-align:center;gap:1.2rem;outline:none;animation:fade .8s var(--ease-out) both}
+  :global(.done-lotus){width:5rem;height:5.4rem}
+  .thanks{margin:0;font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;text-wrap:balance}
+  .linkish{background:none;border:0;padding:.6rem 0;min-height:48px;font:500 var(--step--1)/1.3 var(--font-body);color:var(--copper-ink);text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+  @media (prefers-reduced-motion:reduce){.done{animation:none}}
+</style>
