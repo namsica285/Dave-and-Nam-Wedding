@@ -29,7 +29,7 @@ export const dest = {
   glance: {
     h: { en: 'At a Glance', vi: 'Tóm Tắt' },
     rows: [
-      { k: { en: 'Where', vi: 'Địa điểm' }, v: { en: 'The Buttes at Reflections\n9800 N Oracle Rd, Tucson, AZ 85704, near Oro Valley', vi: 'The Buttes at Reflections\n9800 N Oracle Rd, Tucson, AZ 85704, gần Oro Valley' } },
+      { k: { en: 'Where', vi: 'Địa điểm' }, v: { en: 'The Buttes at Reflections\n9800 N Oracle Rd, Tucson, AZ 85704', vi: 'The Buttes at Reflections\n9800 N Oracle Rd, Tucson, AZ 85704' } },
       { k: { en: 'Fly into', vi: 'Sân bay' }, v: { en: 'Tucson (TUS), about 30 minutes by car\nPhoenix (PHX), about 2 hours by car', vi: 'Tucson (TUS), khoảng 30 phút lái xe\nPhoenix (PHX), khoảng 2 tiếng lái xe' } },
       { k: { en: 'Getting around', vi: 'Đi lại' }, v: { en: 'A rental car or rideshare. Most hotels nearby do not run airport shuttles.', vi: 'Thuê xe hoặc gọi xe (Uber, Lyft). Phần lớn khách sạn gần đó không có xe đưa đón sân bay.' } },
       { k: { en: 'Weather', vi: 'Thời tiết' }, v: { en: 'Days about 69°F (21°C)\nNights about 43°F (6°C), rain is rare', vi: 'Ban ngày khoảng 21°C (69°F)\nBan đêm khoảng 6°C (43°F), hiếm khi mưa' } },

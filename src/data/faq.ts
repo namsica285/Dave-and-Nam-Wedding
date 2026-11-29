@@ -27,8 +27,8 @@ export const faq = {
       items: [
         { quick: true,
           q: { en: 'When and where is the wedding?', vi: 'Đám cưới diễn ra khi nào và ở đâu?' },
-          a: { en: 'We’ll celebrate on Friday, February 18, 2028, at The Buttes at Reflections, 9800 N Oracle Rd, Tucson, just outside Oro Valley. The ceremony and reception are both held there, so once you arrive, you’re with us for the whole evening.',
-               vi: 'Lễ cưới sẽ diễn ra vào Thứ Sáu, ngày 18 tháng 2 năm 2028, tại The Buttes at Reflections, 9800 N Oracle Rd, Tucson, ngay cạnh Oro Valley. Lễ thành hôn và tiệc cưới đều tổ chức tại đây, nên khi đã đến nơi, quý vị có thể ở lại cùng chúng tôi suốt buổi tối.' } },
+          a: { en: 'We’ll celebrate on Friday, February 18, 2028, at The Buttes at Reflections, 9800 N Oracle Rd, Tucson, AZ 85704. The ceremony and reception are both held there, so once you arrive, you’re with us for the whole evening.',
+               vi: 'Lễ cưới sẽ diễn ra vào Thứ Sáu, ngày 18 tháng 2 năm 2028, tại The Buttes at Reflections, 9800 N Oracle Rd, Tucson, AZ 85704. Lễ thành hôn và tiệc cưới đều tổ chức tại đây, nên khi đã đến nơi, quý vị có thể ở lại cùng chúng tôi suốt buổi tối.' } },
         { quick: true,
           q: { en: 'What time should I arrive?', vi: 'Tôi nên đến lúc mấy giờ?' },
           a: { en: 'We’re still finalizing the schedule. Exact times will be posted on [our Details page](details), and we’ll let you know as soon as they’re set.',
