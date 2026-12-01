@@ -43,7 +43,8 @@ const S = {
   },
 }[lang];
 // The whole sky of the wedding day in one tall strip. After a reply it slides up: ivory, gold, sunset, dusk, night.
-const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], ['#D1A585', 0.42], ['#B97A62', 0.5], ['#7A5263', 0.57], ['#4E3D4E', 0.64], ['#3F3443', 0.71], ['#2E2A36', 0.78], ['#2E2A36', 1]], 18);
+// It stays ivory for the first quarter, so before a reply the visible stage is plain ivory down to the footer.
+const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34], ['#D1A585', 0.43], ['#B97A62', 0.5], ['#7A5263', 0.57], ['#4E3D4E', 0.64], ['#3F3443', 0.71], ['#2E2A36', 0.78], ['#2E2A36', 1]], 18);
 ---
 <Base lang={lang} page="rsvp" title={lang === 'en' ? 'Kindly Reply' : 'Hồi Âm'}>
   <section class="stage stage-day sky-stage" id="sky" data-tone="light">
@@ -214,7 +215,8 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.2], ['#E6D3BD', 0.32], 
 
 <style>
   h1{font-size:var(--step-3)}
-  .sky-stage{min-height:100svh;background:var(--ivory)}
+  /* the tall sky strip below slides up after a reply; the stage trims it so it never hangs off the page */
+  .sky-stage{position:relative;overflow:hidden;min-height:100svh;background:var(--ivory)}
   .sweep{position:absolute;pointer-events:none;left:0;right:0;top:0;height:420%;transform:translateY(0);will-change:transform;transition:transform 2.8s cubic-bezier(.55,0,.25,1)}
   .sky-stage.night .sweep{transform:translateY(-76.2%)}
   :global(.rsvp-stars){opacity:0;transition:opacity 1.6s var(--ease-out) 1.4s;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}

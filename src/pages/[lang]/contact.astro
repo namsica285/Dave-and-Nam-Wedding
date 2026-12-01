@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import BiHeading from '../../components/BiHeading.astro';
 import LogoLotus from '../../components/LogoLotus.astro';
-import Stage from '../../components/Stage.astro';
+import Stars from '../../components/Stars.astro';
+import { smoothStops } from '../../lib/gradient';
 import { locales, type Locale } from '../../i18n/ui';
 export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
 const lang = Astro.params.lang as Locale;
@@ -28,13 +29,19 @@ const S = {
     e_many: 'Quý vị đã gửi nhiều lời nhắn. Xin thử lại sau một giờ.', e_server: 'Đã có trục trặc ở phía chúng tôi. Xin thử lại sau giây lát.',
   },
 }[lang];
+// The same sky strip as the RSVP page: after a message is sent it slides up from ivory through sunset to night.
+const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34], ['#D1A585', 0.43], ['#B97A62', 0.5], ['#7A5263', 0.57], ['#4E3D4E', 0.64], ['#3F3443', 0.71], ['#2E2A36', 0.78], ['#2E2A36', 1]], 18);
 ---
 <Base lang={lang} page="contact" title={lang === 'en' ? 'Contact Us' : 'Liên Hệ'}>
-  <Stage sky="day">
+  <section class="sky-stage stage-day" id="sky" data-tone="light">
+    <div class="sweep" aria-hidden="true" style={`background:linear-gradient(to bottom, ${sweep})`}></div>
+    <Stars count={180} sparkles={10} seed={29} meteors={false} class="contact-stars" />
     <section class="wrap contact" id="contact" data-s={JSON.stringify(S)}>
-      <LogoLotus gid="foil-contact" open={0.7} sw={26} light class="contact-lotus" />
-      <BiHeading level="h1" en="Contact Us" vi="Liên Hệ" {lang} />
-      <p class="lead">{S.lead}</p>
+      <div class="top" id="top">
+        <LogoLotus gid="foil-contact" open={0.7} sw={26} light class="contact-lotus" />
+        <BiHeading level="h1" en="Contact Us" vi="Liên Hệ" {lang} />
+        <p class="lead">{S.lead}</p>
+      </div>
       <p class="practice" id="practice" hidden><b>{S.practice}</b></p>
 
       <form id="contact-form" class="card" novalidate>
@@ -65,12 +72,14 @@ const S = {
       </form>
 
       <div id="done" class="card done" hidden tabindex="-1" aria-live="polite">
-        <LogoLotus gid="foil-contact-done" open={1} sw={26} light class="done-lotus" />
+        <!-- on the night sky: the line lotus only, no watercolour; it opens as the thank-you appears -->
+        <LogoLotus gid="foil-contact-done" open={0.15} sw={24} wash={false} class="done-lotus" data-done-lotus="1" />
         <p class="thanks">{S.thanks}</p>
+        <hr class="foil-line" />
         <button class="linkish" type="button" id="again">{S.again}</button>
       </div>
     </section>
-  </Stage>
+  </section>
 </Base>
 
 <script>
@@ -116,17 +125,69 @@ const S = {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) { err.textContent = text(d.error); return; }
         document.getElementById('practice')!.hidden = !d.practice;
-        form.hidden = true; done.hidden = false; form.reset(); picked = []; draw(); done.focus({ preventScroll: true });
+        form.reset(); picked = []; draw();
+        nightfall();
       } catch { err.textContent = S.e_server; } finally { btn.disabled = false; btn.textContent = label; }
     });
-    document.getElementById('again')!.addEventListener('click', () => { done.hidden = true; form.hidden = false; (document.getElementById('c-name') as HTMLInputElement).focus(); });
+    // Day turns to night, as on the RSVP page: the form fades, the sky slides from ivory through sunset to stars,
+    // then the lotus opens with the thank-you. "Send another message" brings the day back.
+    const sky = document.getElementById('sky')!, top = document.getElementById('top')!;
+    const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const tone = (dark: boolean) => {
+      sky.classList.toggle('night', dark); sky.classList.toggle('stage-dark', dark); sky.classList.toggle('stage-day', !dark);
+      sky.dataset.tone = dark ? 'dark' : 'light';
+      document.body.classList.toggle('tone-night', dark);
+      if (dark) document.documentElement.dataset.toneDefault = 'dark'; else delete document.documentElement.dataset.toneDefault;
+      window.dispatchEvent(new Event('scroll'));          // the header follows the sky
+    };
+    async function nightfall() {
+      const calm = calmNow();
+      sky.classList.add('fading');
+      await wait(calm ? 250 : 550);
+      form.hidden = true; top.hidden = true; done.hidden = false; done.classList.add('pre');
+      tone(true);
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      await wait(calm ? 200 : 2300);                      // the sky finishes its sweep, the stars arrive
+      sky.classList.remove('fading'); done.classList.remove('pre');
+      done.focus({ preventScroll: true });
+      bloom();
+    }
+    function bloom() {
+      const el = document.querySelector<SVGElement>('[data-done-lotus]'); if (!el) return;
+      if (calmNow()) { el.style.setProperty('--open', '1'); return; }
+      const t0 = performance.now(), D = 2600;
+      const step = (now: number) => { const p = Math.min(1, (now - t0) / D); el.style.setProperty('--open', (0.15 + 0.85 * (1 - (1 - p) ** 3)).toFixed(3)); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+    document.getElementById('again')!.addEventListener('click', async () => {
+      const calm = calmNow();
+      sky.classList.add('fading');
+      await wait(calm ? 250 : 550);
+      done.hidden = true; top.hidden = false; form.hidden = false;
+      document.querySelector<SVGElement>('[data-done-lotus]')?.style.setProperty('--open', '0.15');
+      tone(false);
+      await wait(calm ? 200 : 1800);
+      sky.classList.remove('fading');
+      (document.getElementById('c-name') as HTMLInputElement).focus();
+    });
   }
   document.addEventListener('astro:page-load', init);
 </script>
 
 <style>
   h1{font-size:var(--step-3)}
-  .contact{display:grid;justify-items:center;text-align:center;gap:1.25rem;max-width:40rem;padding-block:clamp(3rem,8vw,5.5rem) clamp(4rem,9vw,7rem)}
+  /* the sky stage trims its tall strip; the strip slides up 76% to bring the night */
+  .sky-stage{position:relative;overflow:hidden;min-height:100svh;background:var(--ivory)}
+  .sweep{position:absolute;pointer-events:none;left:0;right:0;top:0;height:420%;transform:translateY(0);will-change:transform;transition:transform 2.8s cubic-bezier(.55,0,.25,1)}
+  .sky-stage.night .sweep{transform:translateY(-76.2%)}
+  :global(.contact-stars){opacity:0;transition:opacity 1.6s var(--ease-out) 1.4s;-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
+  .sky-stage.night :global(.contact-stars){opacity:1}
+  .contact > *{transition:opacity .5s var(--ease-out)}
+  .sky-stage.fading .contact > *{opacity:0}
+  .top{display:grid;justify-items:center;gap:1.25rem;width:100%}
+  .top[hidden]{display:none}
+  .contact{position:relative;display:grid;justify-items:center;text-align:center;gap:1.25rem;max-width:40rem;padding-block:clamp(3rem,8vw,5.5rem) clamp(4rem,9vw,7rem)}
   :global(.contact-lotus){width:6rem;height:6.5rem}
   .lead{font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;margin:.25rem auto 0;max-width:34ch;text-wrap:balance}
   .practice{margin:0;padding:.7rem 1rem;border:1.5px dashed #B8641B;border-radius:12px;background:#FFF1E0;color:#6B3A0E;font-size:var(--step--1)}
@@ -150,10 +211,12 @@ const S = {
   :global(.picked span){overflow-wrap:anywhere}
   :global(.picked button){flex:none;min-height:44px;padding:0 .4rem;background:none;border:0;font:600 var(--step--1)/1 var(--font-body);color:var(--copper-ink);text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
   .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-  .done{justify-items:center;text-align:center;gap:1.2rem;outline:none;animation:fade .8s var(--ease-out) both}
-  :global(.done-lotus){width:5rem;height:5.4rem}
-  .thanks{margin:0;font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;text-wrap:balance}
+  .done{justify-items:center;text-align:center;gap:1.3rem;outline:none;background:none;border:0;padding-block:clamp(2rem,8vh,5rem) 0;transition:opacity 1.2s var(--ease-out)}
+  .done.pre{opacity:0}
+  :global(.done-lotus){width:10rem;height:10.8rem}
+  .thanks{margin:0;font-family:var(--font-display);font-size:var(--step-2);line-height:1.25;text-wrap:balance;max-width:34rem;color:var(--ivory)}
+  .done .foil-line{width:min(12rem,60%)}
+  .done .linkish{color:var(--copper-light)}
   .linkish{background:none;border:0;padding:.6rem 0;min-height:48px;font:500 var(--step--1)/1.3 var(--font-body);color:var(--copper-ink);text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
-  @media (prefers-reduced-motion:reduce){.done{animation:none}}
+  @media (prefers-reduced-motion:reduce){.sweep{transition:opacity .4s linear}:global(.contact-stars){transition-delay:0s}}
 </style>

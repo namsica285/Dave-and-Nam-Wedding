@@ -3,26 +3,37 @@
 // "plate": a wide photo that opens a part of the day (4:3 on phones, 21:9 on wider screens).
 // "inset": a smaller photo inside a text column.
 // Text never sits on the photo; the caption and credit sit underneath on the page ground.
+import { getImage } from 'astro:assets';
 import type { Photo } from '../data/photos';
 interface Props { photo: Photo; lang: 'en' | 'vi'; kind?: 'plate' | 'inset'; ratio?: [number, number]; dark?: boolean; class?: string }
 const { photo, lang, kind = 'inset', ratio = [3, 2], dark = false, class: cls = '' } = Astro.props;
 const utm = '?utm_source=dave_and_nam_wedding&utm_medium=referral';
-const url = (w: number, r: [number, number]) => {
+// Each size is cropped by Unsplash, then downloaded once at build time and served from our own site as WebP,
+// so the page never depends on Unsplash being reachable when a guest opens it.
+// This happens on Vercel builds; a build on any other computer (which may not reach Unsplash) keeps the Unsplash links.
+// If Unsplash can't be reached during a Vercel build, that build stops and the site already live stays as it is.
+const selfHost = !!process.env.VERCEL;
+const remote = (w: number, h: number, fm: string) => `${photo.src}?fm=${fm}&fit=crop&w=${w}&h=${h}&q=${fm === 'jpg' ? 85 : 68}${photo.focus ? `&crop=${photo.focus}` : ''}`;
+const local = async (w: number, r: [number, number]) => {
   const h = Math.round((w * r[1]) / r[0]);
-  return `${photo.src}?auto=format&fit=crop&w=${w}&h=${h}&q=68${photo.focus ? `&crop=${photo.focus}` : ''}`;
+  if (!selfHost) return remote(w, h, 'webp');
+  return (await getImage({ src: remote(w, h, 'jpg'), width: w, height: h, format: 'webp', quality: 72 })).src;
 };
-const set = (r: [number, number], widths: number[]) => widths.map((w) => `${url(w, r)} ${w}w`).join(', ');
+const set = async (r: [number, number], widths: number[]) => (await Promise.all(widths.map(async (w) => `${await local(w, r)} ${w}w`))).join(', ');
 const phoneR: [number, number] = kind === 'plate' ? [4, 3] : ratio;
 const wideR: [number, number] = kind === 'plate' ? [21, 9] : ratio;
 const credit = lang === 'en' ? 'Photo' : 'Ảnh';
+const wideSet = kind === 'plate' ? await set(wideR, [1200, 1600, 2200]) : '';
+const phoneSet = await set(phoneR, kind === 'plate' ? [600, 900, 1200] : [500, 800, 1100]);
+const fallback = await local(kind === 'plate' ? 900 : 800, phoneR);
 ---
 <figure class:list={['photo', kind, { dark }, cls]}>
   <div class="frame" style={`--bg:${photo.bg};--ar-phone:${phoneR[0]}/${phoneR[1]};--ar-wide:${wideR[0]}/${wideR[1]}`}>
     <picture>
-      {kind === 'plate' && <source media="(min-width: 48rem)" srcset={set(wideR, [1200, 1600, 2200])} sizes="min(100vw, 80rem)" />}
+      {kind === 'plate' && <source media="(min-width: 48rem)" srcset={wideSet} sizes="min(100vw, 80rem)" />}
       <img
-        src={url(kind === 'plate' ? 900 : 800, phoneR)}
-        srcset={set(phoneR, kind === 'plate' ? [600, 900, 1200] : [500, 800, 1100])}
+        src={fallback}
+        srcset={phoneSet}
         sizes={kind === 'plate' ? '100vw' : '(min-width: 64rem) 34rem, 100vw'}
         alt={photo.alt[lang]}
         loading="lazy"
