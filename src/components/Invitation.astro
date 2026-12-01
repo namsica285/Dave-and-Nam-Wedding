@@ -1,0 +1,235 @@
+---
+// The online invitation. Two parts on one page:
+//  1. THE GATE: a night sky and a closed lotus bud. One tap opens the bud, the sky warms into morning,
+//     and the invitation appears. "Skip" (and the Esc key) go straight to the invitation.
+//     This outside scene is its own swappable piece (see "gate" below), so the embosser design can replace it later.
+//  2. THE CARD: the printed invitation, on ivory, with the full DN logo as its hero, the household's name,
+//     an optional photo, and the buttons a guest needs.
+// Without JavaScript, or with "reduce motion" on, the gate is skipped and the card is simply there.
+import LogoReveal from './LogoReveal.astro';
+import LogoLotus from './LogoLotus.astro';
+import Stars from './Stars.astro';
+import { invitationText, invitationPhoto } from '../data/invitation';
+import type { Locale } from '../i18n/ui';
+interface Props { lang: Locale; name?: string | null; code?: string | null }
+const { lang, name = null, code = null } = Astro.props;
+const S = invitationText[lang];
+const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
+---
+<div class="gate" id="gate" tabindex="-1" role="dialog" aria-modal="true" aria-label={invitationText.en.openLabel + ' · ' + invitationText.vi.openLabel}>
+  <div class="gate-dawn" aria-hidden="true"></div>
+  <div class="gate-night" aria-hidden="true"><Stars count={210} sparkles={10} seed={33} meteors={false} /></div>
+  <!-- GATE: the closed bud. To change the outside artwork later, replace the LogoLotus inside .bud-art only. -->
+  <div class="gate-in">
+    <div class="words">
+      <p class="g-for" lang={lang}>{name ? S.gateFor : S.gateGeneric}</p>
+      {name && <p class="g-who">{name}</p>}
+    </div>
+    <button class="bud" id="gate-open" type="button" aria-label={`${invitationText.en.openLabel} · ${invitationText.vi.openLabel}`}>
+      <span class="bud-art"><LogoLotus gid="foil-gate-bud" open={0.1} sw={24} wash={false} class="gate-bud" /></span>
+      <span class="words tap"><span lang="en">{invitationText.en.open}</span><span lang="vi">{invitationText.vi.open}</span></span>
+    </button>
+    <button class="gskip" id="gate-skip" type="button"><span lang="en">{invitationText.en.skip}</span> · <span lang="vi">{invitationText.vi.skip}</span></button>
+  </div>
+</div>
+<script is:inline>
+  // decided before the first paint: people who asked their device for less motion never see the gate
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('gate').hidden = true;
+</script>
+<noscript><style>.gate{display:none!important}</style></noscript>
+
+<section class="invite" aria-labelledby="inv-title">
+  <article class="card" id="invitation-card" tabindex="-1">
+    <!-- the logo is the hero of the invitation; it draws itself (as on Home) while the night gives way to day -->
+    <LogoReveal id="inv-logo" class="hero-logo" label={lang === 'en' ? 'The DN monogram: a copper line follows the desert dunes and rises into a lotus' : 'Chữ lồng DN: một nét đồng theo đồi cát rồi vươn lên thành hoa sen'} />
+    <script is:inline>
+      // hold the logo undrawn only when the opening will play; otherwise it is simply there, finished
+      if (!document.getElementById('gate').hidden) document.getElementById('inv-logo').classList.add('armed');
+    </script>
+    {name && (
+      <div class="for">
+        <p class="eyebrow">{S.forLabel}</p>
+        <p class="who" id="household-name">{name}</p>
+        <hr class="foil-line" />
+      </div>
+    )}
+    <p class="eyebrow together">{S.together}</p>
+    <h1 id="inv-title" class="names" lang={lang}>{S.names}</h1>
+    {S.invite && <p class="eyebrow">{S.invite}</p>}
+    <hr class="rule" />
+
+    {/* the reserved spot below stays invisible until a photo is added (add ?slot to the address to preview the frame) */}
+    {invitationPhoto ? (
+      <figure class="photo">
+        <img src={invitationPhoto.src} width={invitationPhoto.width} height={invitationPhoto.height}
+          alt={invitationPhoto.alt[lang]} style={invitationPhoto.position ? `object-position:${invitationPhoto.position}` : undefined} decoding="async" />
+      </figure>
+    ) : (
+      <figure class="photo slot" data-slot-preview hidden><span>{S.photoSlot}</span></figure>
+    )}
+
+    <p class="date">{S.date}</p>
+    {S.lunar && <p class="lunar">{S.lunar}</p>}
+    <p class="eyebrow venue">{S.venue}<br />{S.place}</p>
+    <hr class="rule" />
+    <p class="eyebrow follow">{S.follow}</p>
+
+    <div class="actions">
+      <a class="btn foil" href={rsvpHref}>{S.rsvp}</a>
+      <p class="by">{S.rsvpBy}</p>
+      <a class="btn" href="/dave-and-nam-wedding.ics" data-astro-reload download>{S.calendar}</a>
+      <p class="by">{S.calendarNote}</p>
+    </div>
+    <nav class="more" aria-label={S.more}>
+      <p class="eyebrow">{S.more}</p>
+      <ul>{S.links.map(([slug, label]) => <li><a href={`/${lang}/${slug}/`}>{label}</a></li>)}</ul>
+    </nav>
+    <button class="replay" id="replay" type="button">{S.replay}</button>
+  </article>
+</section>
+
+<style>
+  /* ---------- THE GATE ---------- */
+  .gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden auto;overscroll-behavior:contain;color:var(--ivory);opacity:1;transition:opacity 2.4s var(--ease-in-out)}
+  .gate[hidden]{display:none}
+  .gate:focus{outline:none}
+  .gate.skipped{opacity:0;transition-duration:.5s}
+  .gate.opened{opacity:0}
+  .bud-art{transition:opacity 1.8s var(--ease-in-out)}
+  .gate.opened .bud-art{opacity:0}
+  .gate-dawn,.gate-night{position:fixed;inset:0}
+  /* dawn sits underneath; the night sky melts away over it while the bud opens */
+  .gate-dawn{background:linear-gradient(to bottom,#4E3D4E 0%,#8A5E66 28%,#C99278 52%,#E6D3BD 78%,#EEECDD 100%)}
+  .gate-night{background:linear-gradient(to bottom,#2E2A36,#272431);transition:opacity 4.4s var(--ease-in-out) 1s}
+  .gate.opening .gate-night{opacity:0}
+  .gate-in{position:relative;display:grid;justify-items:center;gap:clamp(1rem,3vh,1.75rem);padding:2rem 1.25rem;text-align:center}
+  .words{transition:opacity 1.6s var(--ease-in-out)}
+  .gate.opening .words,.gate.opening .gskip{opacity:0;pointer-events:none}
+  .g-for{margin:0;font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#E6C3A5}
+  .g-who{margin:.4rem 0 0;font:500 var(--step-2)/1.2 var(--font-display);text-wrap:balance;max-width:20ch;margin-inline:auto}
+  .bud{display:grid;justify-items:center;gap:1.25rem;background:none;border:0;color:inherit;cursor:pointer;padding:1rem 2rem;border-radius:1.5rem;font:inherit}
+  .bud:focus-visible,.gskip:focus-visible{outline:3px solid #8fbbee;outline-offset:6px}
+  .bud-art{display:block;width:clamp(6.5rem,min(34vw,24svh),12rem)}
+  :global(.gate-bud){width:100%;height:auto}
+  .tap{display:grid;gap:.15rem;font:600 var(--step-0)/1.3 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ivory)}
+  .tap span:last-child{color:#E6C3A5;font-size:var(--step-label)}
+  .gskip{background:none;border:0;color:#DCD5C8;font:500 var(--step-label)/1.2 var(--font-body);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;padding:.9rem 1.25rem;text-decoration:underline;text-underline-offset:.35em;transition:opacity 1s}
+  /* the closed bud breathes slowly until it is tapped (same calm rhythm as Our Story) */
+  @property --open{syntax:'<number>';inherits:true;initial-value:1}
+  .gate:not(.opening) :global(.gate-bud){animation:breathe 14s cubic-bezier(.45,0,.55,1) infinite}
+  @keyframes breathe{0%,100%{--open:.1}50%{--open:.26}}
+
+  /* ---------- THE CARD ---------- */
+  .invite{background:var(--ivory);padding-block:clamp(1.5rem,5vw,3.5rem) 1rem}
+  .card{position:relative;width:min(100% - var(--gutter)*2,46rem);margin-inline:auto;border:1px solid var(--copper);padding:clamp(2.25rem,7vw,4.5rem) clamp(1.1rem,6vw,3.5rem) clamp(2rem,6vw,3.5rem);display:grid;justify-items:center;text-align:center;gap:clamp(.9rem,2.4vw,1.4rem);outline:none}
+  :global(.hero-logo){width:min(100%,25rem);height:auto;margin-bottom:clamp(.5rem,2vw,1.25rem)}
+  .eyebrow{margin:0;font:500 var(--step-label)/1.7 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--green);text-wrap:balance}
+  .names{margin:0;font:500 clamp(2.3rem,1.6rem + 4.4vw,5.5rem)/1.05 var(--font-display);color:var(--green);text-wrap:balance}
+  .rule{width:6rem;height:1px;border:0;background:var(--copper);margin:.4rem 0}
+  .for{display:grid;justify-items:center;gap:.5rem;margin-bottom:.5rem}
+  .for .eyebrow{color:var(--copper-ink)}
+  .who{margin:0;font:500 var(--step-3)/1.15 var(--font-display);color:var(--copper-ink);text-wrap:balance;max-width:16ch;overflow-wrap:anywhere}
+  .for .foil-line{width:6rem;margin:.5rem 0 0}
+  .date{margin:0;font:600 var(--step-0)/1.5 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--green);text-wrap:balance}
+  .lunar{margin:-.5rem 0 0;font:400 var(--step-1)/1.3 var(--font-display);color:var(--copper-ink);text-wrap:balance}
+  .follow{max-width:30ch}
+  .photo{margin:.5rem 0;width:100%}
+  .photo img{display:block;width:100%;height:auto;max-height:34rem;object-fit:cover;border-radius:2px}
+  .photo.slot{aspect-ratio:3/2;border:1.5px dashed var(--copper);display:grid;place-items:center;color:var(--copper-ink);font:500 var(--step-label)/1.4 var(--font-body);letter-spacing:.12em;text-transform:uppercase}
+  .photo.slot[hidden]{display:none}
+  .actions{display:grid;justify-items:center;gap:.6rem;margin-top:1.25rem;width:100%}
+  .by{margin:0 0 .9rem;font:500 var(--step--1)/1.5 var(--font-body);color:var(--muted);max-width:34ch;text-wrap:balance}
+  .btn{width:min(100%,22rem);text-align:center}
+  /* The reply button is the one thing on the card a guest must do, so it alone wears the copper foil.
+     The foil stays in its light range so the dark green words read at 5:1 or better everywhere on it,
+     and one soft glint crosses it every 8 seconds (none with reduced motion). */
+  .btn.foil{position:relative;overflow:hidden;isolation:isolate;color:var(--green);border:1px solid #966D57;
+    background:linear-gradient(115deg,#CC9A72 0%,#E2B892 22%,#F4DAC1 42%,#FFF0DD 50%,#EFCCA8 60%,#D6A47C 80%,#CC9A72 100%);
+    box-shadow:inset 0 1px 0 rgba(255,246,234,.75),inset 0 -1px 0 rgba(122,82,56,.35),0 1px 2px rgba(90,61,44,.18),0 6px 18px -8px rgba(90,61,44,.45);
+    font-weight:700;transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-base) var(--ease-out),filter var(--dur-base) var(--ease-out)}
+  .btn.foil::after{content:"";position:absolute;inset:-20% auto -20% 0;width:38%;z-index:-1;pointer-events:none;
+    background:linear-gradient(100deg,rgba(255,250,242,0) 0%,rgba(255,250,242,.85) 50%,rgba(255,250,242,0) 100%);
+    transform:translateX(-140%) skewX(-18deg);animation:rsvp-glint 8s cubic-bezier(.45,0,.25,1) 2s infinite}
+  @keyframes rsvp-glint{0%{transform:translateX(-140%) skewX(-18deg)}28%,100%{transform:translateX(330%) skewX(-18deg)}}
+  @media (hover:hover) and (pointer:fine){.btn.foil:hover{background:linear-gradient(115deg,#CC9A72 0%,#E2B892 22%,#F4DAC1 42%,#FFF0DD 50%,#EFCCA8 60%,#D6A47C 80%,#CC9A72 100%);color:var(--green);filter:brightness(1.04);box-shadow:inset 0 1px 0 rgba(255,246,234,.8),inset 0 -1px 0 rgba(122,82,56,.35),0 2px 4px rgba(90,61,44,.2),0 10px 24px -8px rgba(90,61,44,.5)}}
+  .btn.foil:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+  @media (prefers-reduced-motion:reduce){.btn.foil::after{animation:none;opacity:0}}
+  .more{display:grid;justify-items:center;gap:.4rem;margin-top:.5rem}
+  .more .eyebrow{color:var(--copper-ink)}
+  .more ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.25rem}
+  @media (max-width:30rem){.more ul{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}}
+  .more a{display:inline-block;padding:.7rem .3rem;font:600 var(--step-label)/1.3 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--green);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1.5px}
+  .replay{margin-top:.5rem;background:none;border:0;cursor:pointer;color:var(--copper-ink);font:500 var(--step--1)/1.3 var(--font-body);text-decoration:underline;text-underline-offset:.3em;padding:.8rem 1rem}
+  .replay:focus-visible,.more a:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){.replay{display:none}}
+</style>
+
+<script>
+  // Opening, skipping and replaying the gate. Everything calm and slow; nothing starts on its own.
+  const OPEN_MS = 4800;           // the bud opens over this long
+  const FADE_AT = OPEN_MS;        // then the whole gate melts away over 2.4 s (see CSS)
+  const DONE_AT = OPEN_MS + 2500;
+  const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+  function init() {
+    const gate = document.getElementById('gate');
+    const card = document.getElementById('invitation-card');
+    if (!gate || !card) return;
+    const openBtn = document.getElementById('gate-open') as HTMLButtonElement;
+    const skipBtn = document.getElementById('gate-skip') as HTMLButtonElement;
+    const bud = gate.querySelector<SVGElement>('.gate-bud')!;
+    const logo = document.getElementById('inv-logo');
+    // the logo draws itself as the night melts into day (restartable for "Watch the opening again")
+    const drawLogo = () => { if (!logo) return; logo.classList.remove('play'); void logo.getBoundingClientRect(); logo.classList.add('armed', 'play'); };
+    // everything behind the gate: made inert while the gate is up, so Tab and screen readers stay on the gate
+    const behind = [document.querySelector('.site-header'), document.querySelector('footer'), card.closest('.invite')].filter(Boolean) as HTMLElement[];
+    const timers: number[] = [];
+    let raf = 0;
+    const clear = () => { timers.forEach(clearTimeout); timers.length = 0; cancelAnimationFrame(raf); };
+    const lock = (on: boolean) => { document.body.style.overflow = on ? 'hidden' : ''; behind.forEach((el) => (el.inert = on)); };
+
+    if (new URLSearchParams(location.search).has('slot')) document.querySelectorAll('[data-slot-preview]').forEach((e) => e.removeAttribute('hidden'));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { gate.hidden = true; logo?.classList.remove('armed', 'play'); return; }
+
+    const finish = () => { clear(); gate.hidden = true; lock(false); card.focus({ preventScroll: true }); };
+    const show = () => {
+      clear();
+      gate.className = 'gate'; gate.hidden = false;
+      bud.style.setProperty('--open', '0.1');
+      logo?.classList.remove('play'); logo?.classList.add('armed');
+      window.scrollTo(0, 0); lock(true);
+      gate.focus({ preventScroll: true });
+    };
+    const open = () => {
+      if (gate.classList.contains('opening') || gate.classList.contains('skipped')) return;
+      const from = parseFloat(getComputedStyle(bud).getPropertyValue('--open')) || 0.1;
+      gate.classList.add('opening');                       // stops the breathing, fades the words and the night sky
+      bud.style.setProperty('--open', String(from));
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / OPEN_MS);
+        bud.style.setProperty('--open', (from + (1.05 - from) * ease(p)).toFixed(3));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      timers.push(window.setTimeout(() => { gate.classList.add('opened'); drawLogo(); }, FADE_AT));
+      timers.push(window.setTimeout(finish, DONE_AT));
+    };
+    const skip = () => {
+      if (gate.hidden || gate.classList.contains('skipped')) return;
+      clear(); gate.classList.add('skipped'); drawLogo();
+      timers.push(window.setTimeout(finish, 520));
+    };
+    // one set of listeners per visit; all removed when the guest follows a link to another page
+    const off = new AbortController();
+    const sig = { signal: off.signal };
+    openBtn.addEventListener('click', open, sig);
+    skipBtn.addEventListener('click', skip, sig);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') skip(); }, sig);
+    document.getElementById('replay')?.addEventListener('click', show, sig);
+    document.addEventListener('astro:before-swap', () => { clear(); lock(false); off.abort(); }, sig);
+    lock(true);
+    gate.focus({ preventScroll: true });
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

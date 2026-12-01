@@ -2,29 +2,30 @@
 import Monogram from './Monogram.astro';
 import ProgressRidge from './ProgressRidge.astro';
 import { ui, pages, otherLocale, pageTitles, type Locale } from '../i18n/ui';
-interface Props { lang: Locale; page: string; progress?: boolean }
-const { lang, page, progress = false } = Astro.props;
+// minimal: just the logo and the language switch (the invitation has its own links further down)
+interface Props { lang: Locale; page: string; progress?: boolean; minimal?: boolean }
+const { lang, page, progress = false, minimal = false } = Astro.props;
 const t = ui[lang];
 const other = otherLocale(lang);
 const here = page ? `/${other}/${page}/` : `/${other}/`;
 ---
-<header class="site-header">
+<header class:list={['site-header', { minimal }]}>
   <div class="bar wrap">
-    {page && (
+    {page && !minimal && (
       <a class="back" href={`/${lang}/`} aria-label={t.back}>
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     )}
     <a class="brand" href={`/${lang}/`} aria-label={t.couple}><Monogram /></a>
-    <nav id="site-nav" aria-label="Main">
+    {!minimal && <nav id="site-nav" aria-label="Main">
       <ul>
         {pages.map((p) => (
           <li><a href={`/${lang}/${p}/`} aria-current={page === p ? 'page' : undefined}>{lang === 'en' ? pageTitles[p][0] : pageTitles[p][1]}</a></li>
         ))}
       </ul>
-    </nav>
+    </nav>}
     <a class="lang" href={here} hreflang={other} lang={other} aria-label={t.langSwitchLabel}>{t.langSwitch}</a>
-    <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav">{t.menu}</button>
+    {!minimal && <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav">{t.menu}</button>}
   </div>
   {progress && <div class="skyline wrap"><ProgressRidge /></div>}
 </header>
@@ -55,6 +56,7 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
   @media (hover:hover) and (pointer:fine){.lang:hover{background:color-mix(in srgb,var(--copper) 16%,transparent)}}
   .skyline{margin-top:-.15rem;margin-bottom:-1px}
   .menu{display:none}
+  .minimal .lang{margin-left:auto}
   .back{display:none}
   @media (max-width:66rem){
     .bar{flex-wrap:wrap;gap:.75rem}
