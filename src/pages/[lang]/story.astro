@@ -1,0 +1,58 @@
+---
+// Our Blooming Story, before the story is written: the page still walks from day into night,
+// and a closed lotus bud breathes slowly under the stars, waiting to open.
+import Base from '../../layouts/Base.astro';
+import BiHeading from '../../components/BiHeading.astro';
+import LogoLotus from '../../components/LogoLotus.astro';
+import SunsetBand from '../../components/SunsetBand.astro';
+import Stage from '../../components/Stage.astro';
+import { locales, type Locale } from '../../i18n/ui';
+export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Locale;
+const S = {
+  en: {
+    lead: 'Our story is still being written.',
+    wait: 'Like a lotus before dawn, it is not quite ready to open. Please check back soon.',
+    home: 'Return Home',
+  },
+  vi: {
+    lead: 'Câu chuyện của chúng tôi vẫn đang được viết tiếp.',
+    wait: 'Như đóa sen trước bình minh, câu chuyện vẫn chưa đến lúc nở. Xin hẹn quý vị quay lại sau.',
+    home: 'Về Trang Chủ',
+  },
+}[lang];
+---
+<Base lang={lang} page="story" night title={lang === 'en' ? 'Our Blooming Story' : 'Hành Trình Nở Rộ'}>
+  <Stage sky="golden">
+    <section class="wrap day">
+      <BiHeading level="h1" en="Our Blooming Story" vi="Hành Trình Nở Rộ" {lang} />
+      <hr class="foil-line" />
+      <p class="lead">{S.lead}</p>
+    </section>
+  </Stage>
+
+  <SunsetBand id="foil-story-range" compact />
+
+  <Stage sky="night" fade seed={17}>
+    <section class="wrap night">
+      <!-- line lotus only on the dark sky (no watercolour); it breathes between bud and barely open -->
+      <LogoLotus gid="foil-story-bud" open={0.12} sw={24} wash={false} class="story-bud" />
+      <p class="wait">{S.wait}</p>
+      <a class="btn" href={`/${lang}/`}>{S.home}</a>
+    </section>
+  </Stage>
+</Base>
+
+<style>
+  h1{font-size:var(--step-3)}
+  .day{display:grid;justify-items:center;text-align:center;gap:1.5rem;padding-block:clamp(3.5rem,9vw,6.5rem) clamp(1.5rem,4vw,3rem)}
+  .foil-line{width:6rem;margin:0}
+  .lead{font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;margin:0;max-width:30ch;text-wrap:balance}
+  .night{display:grid;justify-items:center;text-align:center;gap:1.75rem;padding-block:clamp(3rem,8vw,5rem) clamp(5rem,12vw,8rem)}
+  .wait{font-family:var(--font-display);font-size:var(--step-1);line-height:1.45;margin:0;max-width:30ch;text-wrap:balance;color:var(--ivory)}
+  :global(.story-bud){width:9rem;height:9.7rem;animation:breathe 14s cubic-bezier(.45,0,.55,1) infinite}
+  /* --open is registered as a number so the petals can ease between bud and a quarter open */
+  @property --open{syntax:'<number>';inherits:true;initial-value:1}
+  @keyframes breathe{0%,100%{--open:.12}50%{--open:.34}}
+  @media (prefers-reduced-motion:reduce){:global(.story-bud){animation:none}}
+</style>

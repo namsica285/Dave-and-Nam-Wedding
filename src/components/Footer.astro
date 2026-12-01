@@ -1,6 +1,6 @@
 ---
 import { ui, type Locale } from '../i18n/ui';
-const { lang } = Astro.props as { lang: Locale };
+const { lang, page = '' } = Astro.props as { lang: Locale; page?: string };
 const t = ui[lang];
 ---
 <footer>
@@ -8,13 +8,15 @@ const t = ui[lang];
     <hr class="foil-line" />
     <p class="line"><span lang={lang}>{t.footer}</span></p>
     <p class="meta">{t.date} · {t.place}</p>
-    <p class="contact-link"><a href={`/${lang}/contact/`}>{lang === 'en' ? 'Contact Us' : 'Liên Hệ'}</a></p>
+    {page !== 'contact' && <p class="contact-link"><a href={`/${lang}/contact/`}>{lang === 'en' ? 'Contact Us' : 'Liên Hệ'}</a></p>}
   </div>
 </footer>
 <style>
   footer{padding:3rem 0 2.5rem;text-align:center;margin-top:4rem}
   .line{font-family:var(--font-display);font-size:var(--step-1);margin:1.5rem auto .25rem}
   .meta{font:500 var(--step-label)/1.5 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--copper-ink);margin:0 auto}
-  .contact-link{margin:1.25rem 0 0}
+  .contact-link{margin:1.25rem auto 0}
   .contact-link a{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--copper-ink);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1.5px;padding:.6rem .4rem;display:inline-block}
+  /* on the night sky the dark copper disappears (1.4:1); the light copper reads at 5.1:1 */
+  :global(body.tone-night) .contact-link a{color:var(--copper-light)}
 </style>

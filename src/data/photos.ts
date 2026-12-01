@@ -1,6 +1,6 @@
 // Destination photographs. All from Unsplash under the Unsplash License (free to use, credit appreciated).
-// Images are hotlinked from images.unsplash.com as Unsplash's API guidelines ask; each was registered as a
-// download through the Unsplash API when chosen (Nov 2026). `bg` is the photo's dominant colour, shown while it loads.
+// Each was registered as a download through the Unsplash API when chosen (Nov 2026). Photo.astro fetches the cropped
+// sizes at build time and serves copies from our own domain (Unsplash License allows this), credit kept under each. `bg` is the photo's dominant colour, shown while it loads.
 type T = { en: string; vi: string };
 export type Photo = {
   src: string;          // images.unsplash.com base URL, no query
