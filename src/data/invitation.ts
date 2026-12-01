@@ -38,6 +38,7 @@ export const invitationText = {
     names: 'Dave & Nam',
     invite: 'invite you to celebrate their wedding',
     date: event.date.en,
+    lunar: '',
     venue: event.venue, place: event.place,
     follow: 'Dinner, dancing and desert skies to follow',
     rsvp: 'Reply to this invitation', rsvpBy: event.rsvpBy.en,
@@ -59,6 +60,8 @@ export const invitationText = {
     names: 'Nam và Dave',
     invite: '',
     date: event.date.vi,
+    // Lunar New Year 2028 falls on Jan 26, so Feb 18 is the 24th day of the first month, year Mậu Thân
+    lunar: '(nhằm ngày 24 tháng Giêng năm Mậu Thân)',
     venue: event.venue, place: event.place,
     follow: 'Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình chúng tôi',
     rsvp: 'Hồi âm thiệp mời', rsvpBy: event.rsvpBy.vi,

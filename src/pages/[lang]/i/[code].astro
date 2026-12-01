@@ -22,6 +22,6 @@ else if (!throttle(ip).locked) {
 Astro.response.headers.set('cache-control', 'private, no-store');
 Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
 ---
-<Base lang={lang} page={`i/${code}`} title={invitationText[lang].title} description={lang === 'en' ? 'You are invited to the wedding of Dave & Nam' : 'Trân trọng kính mời đến dự lễ thành hôn của Nam và Dave'}>
+<Base lang={lang} page={CODE_RE.test(code) ? `i/${code}` : 'invitation'} title={invitationText[lang].title} description={lang === 'en' ? 'You are invited to the wedding of Dave & Nam' : 'Trân trọng kính mời đến dự lễ thành hôn của Nam và Dave'}>
   <Invitation lang={lang} name={name} code={name ? code : null} />
 </Base>
