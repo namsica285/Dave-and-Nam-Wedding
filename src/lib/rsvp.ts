@@ -32,6 +32,25 @@ async function find(code: string): Promise<Found | null> {
   };
 }
 
+
+// Just the household name, for the personal invitation page. Read live from the Invite List (kept 30 seconds
+// so a burst of guests opening their links does not hammer the sheet; edits show up within half a minute).
+const nameCache = new Map<string, { name: string | null; exp: number }>();
+export async function householdName(code: string): Promise<string | null> {
+  if (practiceMode()) return PRACTICE[code]?.name ?? null;
+  const c = nameCache.get(code);
+  if (c && c.exp > Date.now()) return c.name;
+  const log = await getRange("'Invite code log'!A2:B");
+  const hid = log.find((r) => (r[0] || '').trim().toUpperCase() === code)?.[1]?.trim();
+  let name: string | null = null;
+  if (hid) {
+    const list = await getRange("'Invite List'!B5:I");
+    name = (list.find((r) => (r[7] || '').trim() === hid)?.[0] || '').trim().slice(0, 80) || null;
+  }
+  nameCache.set(code, { name, exp: Date.now() + 30_000 });
+  return name;
+}
+
 /** What a guest may see: their household's name, how many seats, and their own earlier answer. Never addresses. */
 export async function lookup(code: string) {
   const f = await find(code);

@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Dave and Nam//Wedding//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:wedding-2028-02-18@daveandnam.com
+DTSTAMP:20261201T000000Z
+DTSTART;VALUE=DATE:20280218
+DTEND;VALUE=DATE:20280219
+SUMMARY:Dave & Nam's Wedding
+LOCATION:The Buttes at Reflections\, 9800 N Oracle Rd\, Tucson\, AZ 85704
+DESCRIPTION:Times to follow. Details: https://daveandnam.com/en/details/
+URL:https://daveandnam.com/en/details/
+END:VEVENT
+END:VCALENDAR

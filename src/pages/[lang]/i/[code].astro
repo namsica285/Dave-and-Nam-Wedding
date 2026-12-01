@@ -1,0 +1,27 @@
+---
+// The personal invitation: /en/i/K7MX/ opens the invitation with that household's name, read live from the
+// Invite List (so edits to the sheet show up within about half a minute). A wrong or unknown code is not an error:
+// it quietly shows the same invitation without a name, and gives nothing away. Never shows an address.
+export const prerender = false;
+import Base from '../../../layouts/Base.astro';
+import Invitation from '../../../components/Invitation.astro';
+import { invitationText } from '../../../data/invitation';
+import { CODE_RE, normalizeCode, householdName, throttle, miss, hit } from '../../../lib/rsvp';
+import type { Locale } from '../../../i18n/ui';
+
+const lang = Astro.params.lang as Locale;
+if (lang !== 'en' && lang !== 'vi') return new Response(null, { status: 404 });
+const code = normalizeCode(Astro.params.code);
+const ip = Astro.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || Astro.clientAddress || 'unknown';
+let name: string | null = null;
+if (!CODE_RE.test(code)) miss(ip);
+else if (!throttle(ip).locked) {
+  try { name = await householdName(code); name ? hit(ip) : miss(ip); }
+  catch (e) { console.error('invitation', (e as Error).message); }
+}
+Astro.response.headers.set('cache-control', 'private, no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
+---
+<Base lang={lang} page={`i/${code}`} title={invitationText[lang].title} description={lang === 'en' ? 'You are invited to the wedding of Dave & Nam' : 'Trân trọng kính mời đến dự lễ thành hôn của Nam và Dave'}>
+  <Invitation lang={lang} name={name} code={name ? code : null} />
+</Base>

@@ -1,0 +1,12 @@
+---
+// The invitation without a personal link: the same card and opening, with no household name.
+import Base from '../../layouts/Base.astro';
+import Invitation from '../../components/Invitation.astro';
+import { invitationText } from '../../data/invitation';
+import { locales, type Locale } from '../../i18n/ui';
+export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Locale;
+---
+<Base lang={lang} page="invitation" title={invitationText[lang].title} description={lang === 'en' ? 'You are invited to the wedding of Dave & Nam' : 'Trân trọng kính mời đến dự lễ thành hôn của Nam và Dave'}>
+  <Invitation lang={lang} />
+</Base>
