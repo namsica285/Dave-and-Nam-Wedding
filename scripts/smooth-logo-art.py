@@ -77,13 +77,15 @@ def sigma_default(p): return 8.0
 # the climb from the top of the N up to the lotus: much gentler, so no elbow shows
 def sigma_stem(p): return 8.0 + 110.0 * ss(1780, 1700, p[1]) * ss(1496, 1600, p[1])
 def sigma_petal(p): return 7.0
+# the ridge is already the approved v10 line (smooth), so it is refitted with no blur: the stem is cut from it
+def sigma_ridge(p): return 0.01
 
 new = dict(art)
 res = {}
 for k in ['ridge', 'dune', 'p1', 'p2', 'p3', 'p4']:
     pts, h = resample(dense(parse(art[k])), H)
     res[k] = (pts, h)
-    sg = sigma_stem if k == 'ridge' else (sigma_petal if k.startswith('p') else sigma_default)
+    sg = sigma_ridge if k == 'ridge' else (sigma_petal if k.startswith('p') else sigma_default)
     sm = smooth(pts, h, sg)
     res[k] = (sm, h)
     new[k] = bezier(sm, 7)
