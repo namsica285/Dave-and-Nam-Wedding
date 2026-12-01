@@ -134,8 +134,11 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
     const sky = document.getElementById('sky')!, top = document.getElementById('top')!;
     const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const tone = (dark: boolean) => {
+    // the sky starts its sweep at once; the menu bar and footer wait until the sky is halfway through its sunset,
+    // so they change together with it instead of ahead of it
+    const tone = async (dark: boolean) => {
       sky.classList.toggle('night', dark); sky.classList.toggle('stage-dark', dark); sky.classList.toggle('stage-day', !dark);
+      await wait(calmNow() ? 0 : 1500);
       sky.dataset.tone = dark ? 'dark' : 'light';
       document.body.classList.toggle('tone-night', dark);
       if (dark) document.documentElement.dataset.toneDefault = 'dark'; else delete document.documentElement.dataset.toneDefault;
@@ -146,9 +149,9 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
       sky.classList.add('fading');
       await wait(calm ? 250 : 550);
       form.hidden = true; top.hidden = true; done.hidden = false; done.classList.add('pre');
-      tone(true);
       window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
-      await wait(calm ? 200 : 2300);                      // the sky finishes its sweep, the stars arrive
+      await tone(true);
+      await wait(calm ? 200 : 800);                       // the sky finishes its sweep, the stars arrive
       sky.classList.remove('fading'); done.classList.remove('pre');
       done.focus({ preventScroll: true });
       bloom();
@@ -166,8 +169,8 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
       await wait(calm ? 250 : 550);
       done.hidden = true; top.hidden = false; form.hidden = false;
       document.querySelector<SVGElement>('[data-done-lotus]')?.style.setProperty('--open', '0.15');
-      tone(false);
-      await wait(calm ? 200 : 1800);
+      await tone(false);
+      await wait(calm ? 200 : 300);
       sky.classList.remove('fading');
       (document.getElementById('c-name') as HTMLInputElement).focus();
     });

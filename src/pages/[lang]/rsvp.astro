@@ -186,11 +186,14 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
       await wait(calm ? 250 : 550);
       top.hidden = true; $('practice').hidden = true;
       show(thanks); thanks.classList.add('pre');
-      sky.classList.add('night', 'stage-dark'); sky.dataset.tone = 'dark';
-      document.body.classList.add('tone-night'); document.documentElement.dataset.toneDefault = 'dark';
+      sky.classList.add('night', 'stage-dark');
       window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      // the menu bar waits until the sky is halfway through its sunset, so the two darken together
+      await wait(calm ? 0 : 1500);
+      sky.dataset.tone = 'dark';
+      document.body.classList.add('tone-night'); document.documentElement.dataset.toneDefault = 'dark';
       window.dispatchEvent(new Event('scroll'));          // header follows the sky
-      await wait(calm ? 200 : 2300);                      // the sky finishes its sweep, stars arrive
+      await wait(calm ? 200 : 800);                       // the sky finishes its sweep, stars arrive
       sky.classList.remove('fading'); thanks.classList.remove('pre');
       thanks.focus({ preventScroll: true });
       bloom();
