@@ -6,8 +6,9 @@ export const zelle = [
   { who: 'Nam', img: '/gifts/zelle-nam.png', url: "https://enroll.zellepay.com/qr-codes?data=ewogICJuYW1lIiA6ICJOQU0iLAogICJ0b2tlbiIgOiAiNTE1NzcxNDE5MiIsCiAgImFjdGlvbiIgOiAicGF5bWVudCIKfQ==" },
 ] as const;
 
-// Venmo QR supplied by Nam (2026-11-30). Recolored to the brand green like the Zelle codes (his photo stays in colour);
-// decoded after recoloring to confirm it still scans. The URL is what the QR code contains.
+// Venmo (2026-11-30). Plain brand-green QR codes, no photos. Nam's is redrawn from his Venmo code link; Dave's is made from his
+// Venmo profile link. Both were decoded to confirm they match. The URL is what the QR code contains.
 export const venmo = [
+  { who: 'Dave', img: '/gifts/venmo-dave.png', url: 'https://venmo.com/u/dave-loveland-1' },
   { who: 'Nam', img: '/gifts/venmo-nam.png', url: 'https://venmo.com/code?user_id=2131560560066560512&created=1796093078.742821' },
 ] as const;
