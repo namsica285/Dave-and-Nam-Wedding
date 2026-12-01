@@ -5,8 +5,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { ui, type Locale } from '../i18n/ui';
 
-interface Props { lang: Locale; title: string; page?: string; description?: string; night?: boolean; progress?: boolean }
-const { lang, title, page = '', night = false, progress = false, description: desc } = Astro.props;
+interface Props { lang: Locale; title: string; page?: string; description?: string; night?: boolean; progress?: boolean; minimalHeader?: boolean }
+const { lang, title, page = '', night = false, progress = false, minimalHeader = false, description: desc } = Astro.props;
 const t = ui[lang];
 const description = desc ?? (lang === 'vi' ? 'Nam và Dave, ngày 18 tháng 2, 2028, Tucson, Arizona' : 'Dave & Nam, February 18, 2028, Tucson, Arizona');
 // link previews need a full address: the Vercel preview URL until the real domain is connected
@@ -46,7 +46,7 @@ const og = `${host}/og.jpg`;
   </head>
   <body class:list={{ 'tone-night': night, 'has-progress': progress }}>
     <a class="skip" href="#main">{t.skip}</a>
-    <Header lang={lang} page={page} progress={progress} />
+    <Header lang={lang} page={page} progress={progress} minimal={minimalHeader} />
     <main id="main" tabindex="-1"><slot /></main>
     <Footer lang={lang} page={page} />
     <script>import '../scripts/sky.ts';</script>
