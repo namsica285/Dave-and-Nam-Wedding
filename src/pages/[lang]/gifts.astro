@@ -5,7 +5,7 @@ import LogoLotus from '../../components/LogoLotus.astro';
 import Stage from '../../components/Stage.astro';
 import SunsetBand from '../../components/SunsetBand.astro';
 import { locales, type Locale } from '../../i18n/ui';
-import { zelle } from '../../data/gifts';
+import { zelle, venmo } from '../../data/gifts';
 export function getStaticPaths() { return locales.map((lang) => ({ params: { lang } })); }
 const lang = Astro.params.lang as Locale;
 const c = {
@@ -24,7 +24,9 @@ const c = {
   hide: { en: 'Hide code', vi: 'Ẩn mã' },
   open: { en: 'Open in Zelle', vi: 'Mở Zelle' },
   alt: { en: (w: string) => `Zelle QR code to send a gift to ${w}`, vi: (w: string) => `Mã QR Zelle để gửi quà cho ${w}` },
-  venmo: { en: 'Venmo details are coming soon.', vi: 'Thông tin Venmo sẽ sớm được cập nhật.' },
+  venmoIntro: { en: 'Scan the code in the Venmo app. On your phone, tap “Open in Venmo” instead.', vi: 'Quét mã trong ứng dụng Venmo. Nếu đang dùng điện thoại, bấm “Mở Venmo”.' },
+  openVenmo: { en: 'Open in Venmo', vi: 'Mở Venmo' },
+  altVenmo: { en: (w: string) => `Venmo QR code to send a gift to ${w}`, vi: (w: string) => `Mã QR Venmo để gửi quà cho ${w}` },
   thanks: { en: 'Thank you for celebrating with us.', vi: 'Cảm ơn quý vị đã chung vui cùng chúng tôi.' },
 };
 ---
@@ -71,7 +73,21 @@ const c = {
 
     <div class="way">
       <BiHeading level="h2" en="Venmo" vi="Venmo" {lang} class="one" />
-      <p class="soft">{c.venmo[lang]}</p>
+      <p>{c.venmoIntro[lang]}</p>
+      <div class="codes">
+        {venmo.map((z) => (
+          <details class="code">
+            <summary>
+              <span class="who">{z.who}</span>
+              <span class="toggle"><span class="s">{c.show[lang]}</span><span class="h">{c.hide[lang]}</span></span>
+            </summary>
+            <div class="reveal">
+              <img src={z.img} width="320" height="320" alt={c.altVenmo[lang](z.who)} loading="lazy" />
+              <a class="btn" href={z.url} target="_blank" rel="noopener">{c.openVenmo[lang]}</a>
+            </div>
+          </details>
+        ))}
+      </div>
     </div>
   </section>
 
