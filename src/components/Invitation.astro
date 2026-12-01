@@ -6,7 +6,7 @@
 //  2. THE CARD: the printed invitation, on ivory, with the full DN logo as its hero, the household's name,
 //     an optional photo, and the buttons a guest needs.
 // Without JavaScript, or with "reduce motion" on, the gate is skipped and the card is simply there.
-import Monogram from './Monogram.astro';
+import LogoReveal from './LogoReveal.astro';
 import LogoLotus from './LogoLotus.astro';
 import Stars from './Stars.astro';
 import { invitationText, invitationPhoto } from '../data/invitation';
@@ -40,8 +40,12 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
 
 <section class="invite" aria-labelledby="inv-title">
   <article class="card" id="invitation-card" tabindex="-1">
-    <!-- the logo is the hero of the invitation, exactly as on the printed card -->
-    <Monogram class="hero-logo" />
+    <!-- the logo is the hero of the invitation; it draws itself (as on Home) while the night gives way to day -->
+    <LogoReveal id="inv-logo" class="hero-logo" label={lang === 'en' ? 'The DN monogram: a copper line follows the desert dunes and rises into a lotus' : 'Chữ lồng DN: một nét đồng theo đồi cát rồi vươn lên thành hoa sen'} />
+    <script is:inline>
+      // hold the logo undrawn only when the opening will play; otherwise it is simply there, finished
+      if (!document.getElementById('gate').hidden) document.getElementById('inv-logo').classList.add('armed');
+    </script>
     {name && (
       <div class="for">
         <p class="eyebrow">{S.forLabel}</p>
@@ -118,7 +122,7 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
   /* ---------- THE CARD ---------- */
   .invite{background:var(--ivory);padding-block:clamp(1.5rem,5vw,3.5rem) 1rem}
   .card{position:relative;width:min(100% - var(--gutter)*2,46rem);margin-inline:auto;border:1px solid var(--copper);padding:clamp(2.25rem,7vw,4.5rem) clamp(1.1rem,6vw,3.5rem) clamp(2rem,6vw,3.5rem);display:grid;justify-items:center;text-align:center;gap:clamp(.9rem,2.4vw,1.4rem);outline:none}
-  .hero-logo{width:min(100%,25rem);height:auto;color:var(--green);margin-bottom:clamp(.5rem,2vw,1.25rem)}
+  :global(.hero-logo){width:min(100%,25rem);height:auto;margin-bottom:clamp(.5rem,2vw,1.25rem)}
   .eyebrow{margin:0;font:500 var(--step-label)/1.7 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--green);text-wrap:balance}
   .names{margin:0;font:500 clamp(2.3rem,1.6rem + 4.4vw,5.5rem)/1.05 var(--font-display);color:var(--green);text-wrap:balance}
   .rule{width:6rem;height:1px;border:0;background:var(--copper);margin:.4rem 0}
@@ -162,6 +166,9 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
     const openBtn = document.getElementById('gate-open') as HTMLButtonElement;
     const skipBtn = document.getElementById('gate-skip') as HTMLButtonElement;
     const bud = gate.querySelector<SVGElement>('.gate-bud')!;
+    const logo = document.getElementById('inv-logo');
+    // the logo draws itself as the night melts into day (restartable for "Watch the opening again")
+    const drawLogo = () => { if (!logo) return; logo.classList.remove('play'); void logo.getBoundingClientRect(); logo.classList.add('armed', 'play'); };
     // everything behind the gate: made inert while the gate is up, so Tab and screen readers stay on the gate
     const behind = [document.querySelector('.site-header'), document.querySelector('footer'), card.closest('.invite')].filter(Boolean) as HTMLElement[];
     const timers: number[] = [];
@@ -170,13 +177,14 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
     const lock = (on: boolean) => { document.body.style.overflow = on ? 'hidden' : ''; behind.forEach((el) => (el.inert = on)); };
 
     if (new URLSearchParams(location.search).has('slot')) document.querySelectorAll('[data-slot-preview]').forEach((e) => e.removeAttribute('hidden'));
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { gate.hidden = true; return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { gate.hidden = true; logo?.classList.remove('armed', 'play'); return; }
 
     const finish = () => { clear(); gate.hidden = true; lock(false); card.focus({ preventScroll: true }); };
     const show = () => {
       clear();
       gate.className = 'gate'; gate.hidden = false;
       bud.style.setProperty('--open', '0.1');
+      logo?.classList.remove('play'); logo?.classList.add('armed');
       window.scrollTo(0, 0); lock(true);
       gate.focus({ preventScroll: true });
     };
@@ -192,12 +200,12 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
         if (p < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
-      timers.push(window.setTimeout(() => gate.classList.add('opened'), FADE_AT));
+      timers.push(window.setTimeout(() => { gate.classList.add('opened'); drawLogo(); }, FADE_AT));
       timers.push(window.setTimeout(finish, DONE_AT));
     };
     const skip = () => {
       if (gate.hidden || gate.classList.contains('skipped')) return;
-      clear(); gate.classList.add('skipped');
+      clear(); gate.classList.add('skipped'); drawLogo();
       timers.push(window.setTimeout(finish, 520));
     };
     // one set of listeners per visit; all removed when the guest follows a link to another page

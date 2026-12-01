@@ -1,0 +1,59 @@
+---
+// The home page's logo animation, ready to play on cue (the invitation plays it as the night sky gives way to day).
+// Same artwork and same timing as Home: the copper line draws the ridge, the dune and the lotus petals,
+// the letters ink in, then the watercolour blooms underneath. The D and N never move or separate.
+// States: no class = finished logo (no JavaScript, reduced motion); .armed = waiting, hidden; .armed.play = drawing.
+import FoilDefs from './FoilDefs.astro';
+import { art } from '../data/logo-art';
+interface Props { id: string; label: string; class?: string }
+const { id, label, class: cls } = Astro.props;
+---
+<svg id={id} class:list={['lr', cls]} viewBox="300 700 2400 2000" role="img" aria-label={label}>
+  <FoilDefs id={`${id}-foil`} w={1400} light />
+  <defs>
+    <radialGradient id={`${id}-bleed`}>
+      <stop offset="0" stop-color="#fff" /><stop offset=".55" stop-color="#fff" /><stop offset=".8" stop-color="#fff" stop-opacity=".5" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id={`${id}-bleed-dune`}>
+      <stop offset="0" stop-color="#fff" /><stop offset=".78" stop-color="#fff" /><stop offset=".9" stop-color="#fff" stop-opacity=".55" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="300" y="700" width="2400" height="2000">
+      <circle class="bleed b1" cx="760" cy="2200" r="1320" fill={`url(#${id}-bleed-dune)`} />
+      <circle class="bleed b2" cx="2060" cy="1180" r="820" fill={`url(#${id}-bleed)`} />
+    </mask>
+  </defs>
+  <image class="wash" href="/brand/wash.webp" x="300" y="700" width="2400" height="2000" mask={`url(#${id}-mask)`} />
+  <g class="letters">
+    <image href="/brand/ink.webp" x="300" y="700" width="2400" height="2000" />
+    <g transform="scale(4)" fill="#24342A" fill-rule="evenodd" set:html={art.letters1} />
+  </g>
+  <g fill="none" stroke={`url(#${id}-foil)`} stroke-width="13.4" stroke-linecap="round" stroke-linejoin="round">
+    <path class="ln ridge" pathLength="1" d={art.ridge} />
+    <path class="ln dune" pathLength="1" d={art.dune} />
+    {(['p1', 'p2', 'p3', 'p4'] as const).map((k, i) => <path class="ln petal" pathLength="1" style={`--d:${2.9 + i * 0.28}s`} d={art[k]} />)}
+  </g>
+  <g class="letters" transform="scale(4)" fill="#24342A" fill-rule="evenodd" set:html={art.letters2} />
+</svg>
+<style>
+  .lr{display:block;overflow:visible}
+  .ln{stroke-dasharray:1;stroke-dashoffset:0}
+  .bleed{transform-box:fill-box;transform-origin:center}
+  /* waiting for its cue: nothing drawn yet */
+  .armed .ln{stroke-dashoffset:1}
+  .armed .letters,.armed .wash{opacity:0}
+  .armed .bleed{opacity:0;transform:scale(.12)}
+  /* playing: the same choreography as the home page */
+  .play .ln{animation:pen 3s cubic-bezier(.42,.06,.28,1) both}
+  .play .ridge{animation-delay:.3s;animation-duration:3.1s}
+  .play .dune{animation-delay:.6s;animation-duration:2.4s}
+  .play .petal{animation-delay:var(--d);animation-duration:1.7s}
+  .play .letters{animation:ink 2.4s var(--ease-out) 3s both}
+  .play .wash{animation:wet 3.4s var(--ease-out) 3.3s both}
+  .play .bleed{animation:bleed 3.4s cubic-bezier(.2,.7,.2,1) both}
+  .play .b1{animation-delay:3.35s}
+  .play .b2{animation-delay:3.9s}
+  @keyframes pen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes ink{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+  @keyframes wet{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
+  @keyframes bleed{from{transform:scale(.12);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
