@@ -75,9 +75,9 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
     <p class="eyebrow follow">{S.follow}</p>
 
     <div class="actions">
-      <a class="btn solid" href={rsvpHref}>{S.rsvp}</a>
+      <a class="btn foil" href={rsvpHref}>{S.rsvp}</a>
       <p class="by">{S.rsvpBy}</p>
-      <a class="btn" href="/dave-and-nam-wedding.ics" data-astro-reload download>{S.calendar}</a>
+      <a class="btn quiet" href="/dave-and-nam-wedding.ics" data-astro-reload download>{S.calendar}</a>
       <p class="by">{S.calendarNote}</p>
     </div>
     <nav class="more" aria-label={S.more}>
@@ -140,8 +140,22 @@ const rsvpHref = `/${lang}/rsvp/${code ? `?code=${code}` : ''}`;
   .actions{display:grid;justify-items:center;gap:.6rem;margin-top:1.25rem;width:100%}
   .by{margin:0 0 .9rem;font:500 var(--step--1)/1.5 var(--font-body);color:var(--muted);max-width:34ch;text-wrap:balance}
   .btn{width:min(100%,22rem);text-align:center}
-  .btn.solid{background:var(--green);color:var(--ivory);border-color:var(--green)}
-  @media (hover:hover) and (pointer:fine){.btn.solid:hover{background:var(--copper-ink);border-color:var(--copper-ink);color:var(--ivory)}}
+  /* The reply button is the one thing on the card a guest must do, so it alone wears the copper foil.
+     The foil stays in its light range so the dark green words read at 5:1 or better everywhere on it,
+     and one soft glint crosses it every 8 seconds (none with reduced motion). */
+  .btn.foil{position:relative;overflow:hidden;isolation:isolate;color:var(--green);border:1px solid #966D57;
+    background:linear-gradient(115deg,#CC9A72 0%,#E2B892 22%,#F4DAC1 42%,#FFF0DD 50%,#EFCCA8 60%,#D6A47C 80%,#CC9A72 100%);
+    box-shadow:inset 0 1px 0 rgba(255,246,234,.75),inset 0 -1px 0 rgba(122,82,56,.35),0 1px 2px rgba(90,61,44,.18),0 6px 18px -8px rgba(90,61,44,.45);
+    font-weight:700;transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-base) var(--ease-out),filter var(--dur-base) var(--ease-out)}
+  .btn.foil::after{content:"";position:absolute;inset:-20% auto -20% 0;width:38%;z-index:-1;pointer-events:none;
+    background:linear-gradient(100deg,rgba(255,250,242,0) 0%,rgba(255,250,242,.85) 50%,rgba(255,250,242,0) 100%);
+    transform:translateX(-140%) skewX(-18deg);animation:rsvp-glint 8s cubic-bezier(.45,0,.25,1) 2s infinite}
+  @keyframes rsvp-glint{0%{transform:translateX(-140%) skewX(-18deg)}28%,100%{transform:translateX(330%) skewX(-18deg)}}
+  @media (hover:hover) and (pointer:fine){.btn.foil:hover{background:linear-gradient(115deg,#CC9A72 0%,#E2B892 22%,#F4DAC1 42%,#FFF0DD 50%,#EFCCA8 60%,#D6A47C 80%,#CC9A72 100%);color:var(--green);filter:brightness(1.04);box-shadow:inset 0 1px 0 rgba(255,246,234,.8),inset 0 -1px 0 rgba(122,82,56,.35),0 2px 4px rgba(90,61,44,.2),0 10px 24px -8px rgba(90,61,44,.5)}}
+  /* the calendar button steps back so the reply button leads: thinner copper outline */
+  .btn.quiet{border-width:1px;border-color:var(--copper)}
+  .btn.foil:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+  @media (prefers-reduced-motion:reduce){.btn.foil::after{animation:none;opacity:0}}
   .more{display:grid;justify-items:center;gap:.4rem;margin-top:.5rem}
   .more .eyebrow{color:var(--copper-ink)}
   .more ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.25rem}
