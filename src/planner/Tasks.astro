@@ -1,0 +1,69 @@
+---
+// Tasks: every Timeline task, grouped by phase, with filters. Complete task, Undo and Add a note save to the sheet.
+// New tasks are still added in the sheet itself.
+import Planner from '../layouts/Planner.astro';
+import TaskCard from './TaskCard.astro';
+import { loadPlan, byDue, whoIs, type Plan, type Task } from '../lib/planner/data';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+const me = whoIs(g.kind === 'user' ? g.email : undefined);
+const other = me === 'Nam' ? 'Dave' : 'Nam';
+const FILTERS = {
+  open: { label: 'Open', test: (t: Task) => t.status !== 'Done' },
+  mine: { label: 'Mine', test: (t: Task) => t.status !== 'Done' && (t.owner === me || t.owner === 'Both') },
+  theirs: { label: `${other}’s`, test: (t: Task) => t.status !== 'Done' && (t.owner === other || t.owner === 'Both') },
+  done: { label: 'Done', test: (t: Task) => t.status === 'Done' },
+} as const;
+type F = keyof typeof FILTERS;
+const raw = Astro.url.searchParams.get('show') as F;
+const show: F = raw in FILTERS ? raw : 'open';
+
+const sim = Astro.url.searchParams.get('state');
+let data: Plan | null = null;
+try { data = await loadPlan({ simulate: sim === 'empty' || sim === 'error' ? sim : undefined }); }
+catch (e) { console.error('planner tasks', (e as Error).message); }
+
+const ORDER = ['Foundation', 'Venue and vendors', 'Guests and travel', 'Details', 'Final weeks'];
+const list = data ? byDue(data.tasks.filter(FILTERS[show].test)) : [];
+const phases = [...new Set([...ORDER, ...list.map((t) => t.phase || 'Other')])]
+  .map((p) => ({ phase: p, tasks: list.filter((t) => (t.phase || 'Other') === p) }))
+  .filter((x) => x.tasks.length);
+const counts = data ? { open: data.tasks.filter((t) => t.status !== 'Done').length, done: data.tasks.filter((t) => t.status === 'Done').length } : null;
+---
+<Planner title="Tasks" tab="tasks" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+  {!data ? (
+    <div class="state error" role="alert">
+      <p><strong>Couldn't reach the Command Center.</strong></p>
+      <p>Nothing was changed. Check your connection and try again.</p>
+      <a class="pbtn" href="/planner/tasks/">Try again</a>
+    </div>
+  ) : (
+    <>
+      <nav class="seg" aria-label="Show tasks">
+        {Object.entries(FILTERS).map(([k, f]) => (
+          <a href={k === 'open' ? '/planner/tasks/' : `/planner/tasks/?show=${k}`} aria-current={k === show ? 'page' : undefined}>{f.label}</a>
+        ))}
+      </nav>
+      {counts && <p class="sum">{counts.open} open · {counts.done} done · {list.length} shown</p>}
+      {list.length === 0 ? (
+        <div class="state">
+          <p>{show === 'done' ? 'Nothing is marked done yet.' : 'No open tasks here.'}</p>
+          <a class="pbtn secondary" href="/planner/tasks/">Show all open tasks</a>
+        </div>
+      ) : phases.map((p) => (
+        <section class="pl-section" aria-labelledby={`ph-${p.phase.replace(/\W+/g, '-')}`}>
+          <h2 id={`ph-${p.phase.replace(/\W+/g, '-')}`}>{p.phase} <span class="h-count">{p.tasks.length}</span></h2>
+          <ul class="cards">{p.tasks.map((t) => <TaskCard t={t} />)}</ul>
+        </section>
+      ))}
+      <p class="foot">To add a task or change a due date, edit the Timeline tab in the Command Center.</p>
+    </>
+  )}
+</Planner>

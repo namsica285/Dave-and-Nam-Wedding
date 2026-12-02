@@ -20,3 +20,22 @@ export const PRIVATE_HEADERS: Record<string, string> = {
 
 export const notFound = () => new Response('Not found', { status: 404, headers: PRIVATE_HEADERS });
 export const toSignIn = () => new Response(null, { status: 302, headers: { ...PRIVATE_HEADERS, location: '/planner/sign-in/' } });
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...PRIVATE_HEADERS, 'content-type': 'application/json' } });
+export { json };
+
+/**
+ * Checks for every planner save: same-site JSON request from a signed-in person on the list.
+ * Returns the person's email (or null in practice mode, where nothing is saved), or a Response to send back.
+ */
+export async function apiGuard(request: Request, url: URL, cookies: AstroCookies): Promise<{ email: string | null; body: any } | Response> {
+  const g = gate(cookies);
+  if (g.kind === 'closed') return notFound();
+  if (g.kind === 'signin') return json(401, { ok: false, error: 'signed-out' });
+  const origin = request.headers.get('origin');
+  if (!origin || origin !== url.origin) return json(403, { ok: false, error: 'origin' });
+  if (!(request.headers.get('content-type') || '').includes('application/json')) return json(415, { ok: false, error: 'type' });
+  let body: any;
+  try { body = await request.json(); } catch { return json(400, { ok: false, error: 'bad-json' }); }
+  return { email: g.kind === 'user' ? g.email : null, body };
+}

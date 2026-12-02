@@ -62,3 +62,13 @@ export async function checkConnection(): Promise<Connection> {
   const [commandCenter, guestData] = await Promise.all([canOpen(COMMAND_CENTER_ID), canOpen(GUEST_DATA_ID)]);
   return { configured: true, robot: c.client_email, commandCenter, guestData };
 }
+
+/** Calls the Sheets API on the Command Center as the planner robot. Never used for any other spreadsheet. */
+export async function ccApi(path: string, init: RequestInit = {}): Promise<any> {
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${COMMAND_CENTER_ID}${path}`, {
+    ...init,
+    headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json', ...(init.headers || {}) },
+  });
+  if (!r.ok) throw new Error(`sheets ${r.status}`);
+  return r.json();
+}
