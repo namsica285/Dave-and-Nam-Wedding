@@ -1,0 +1,30 @@
+---
+// Tasks, Money, Guests and Vendors: placeholders until Steps 3 and 4. Same frame as Today, with an honest empty state.
+import Planner from '../layouts/Planner.astro';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const SCREENS = {
+  tasks: { title: 'Tasks', step: 3, what: 'Every open task as a card, filters for Mine, Dave’s and Due soon, plus Complete task, Change due date and Add task.' },
+  money: { title: 'Money', step: 3, what: 'One card per budget category with estimate, quote and paid, plus Log payment and Update quote.' },
+  guests: { title: 'Guests', step: 4, what: 'Counts only: by side, by RSVP and dietary totals. Names and addresses never appear in the planner.' },
+  vendors: { title: 'Vendors', step: 4, what: 'One card per vendor with its next step and the latest log entries, plus Log vendor update and Call vendor.' },
+} as const;
+type Tab = keyof typeof SCREENS;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
+const tab = Astro.params.tab as Tab;
+if (!(tab in SCREENS)) return notFound();
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+const s = SCREENS[tab];
+---
+<Planner title={s.title} tab={tab} user={g.kind === 'user' ? g.email : undefined}>
+  <div class="state">
+    <p><strong>This screen arrives in Step {s.step}.</strong></p>
+    <p>{s.what}</p>
+    <a class="pbtn secondary" href="/planner/">Back to Today</a>
+  </div>
+</Planner>
