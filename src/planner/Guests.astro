@@ -1,0 +1,103 @@
+---
+// Guests: counts only. Totals, a bar per side, dietary totals, then one row per group from the Guest summary tab.
+// The planner never requests the names column (see readGuestCounts), so no guest name can appear here.
+import Planner from '../layouts/Planner.astro';
+import { loadGuests, type GuestData } from '../lib/planner/data';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+const sim = Astro.url.searchParams.get('state');
+let data: GuestData | null = null;
+try { data = await loadGuests({ simulate: sim === 'empty' || sim === 'error' ? sim : undefined }); }
+catch (e) { console.error('planner guests', (e as Error).message); }
+
+const groups = data?.groups ?? [];
+const sum = (k: 'count' | 'onList' | 'wontGo' | 'kids' | 'tentative' | 'halal' | 'vegan' | 'glutenFree') => groups.reduce((s, x) => s + x[k], 0);
+const expected = sum('count');
+const sides = [...new Set(groups.map((x) => x.side || 'Other'))]
+  .map((s) => ({ name: s, count: groups.filter((x) => (x.side || 'Other') === s).reduce((t, x) => t + x.count, 0) }))
+  .sort((a, b) => b.count - a.count);
+const max = Math.max(1, ...sides.map((s) => s.count));
+const listed = groups.filter((x) => x.status === 'Listed').length;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+---
+<Planner title="Guests" tab="guests" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+  {!data ? (
+    <div class="state error" role="alert">
+      <p><strong>Couldn't reach the Command Center.</strong></p>
+      <p>Nothing was changed. Check your connection and try again.</p>
+      <a class="pbtn" href="/planner/guests/">Try again</a>
+    </div>
+  ) : groups.length === 0 ? (
+    <div class="state"><p>No guest groups yet. They appear here once the Guest summary tab has counts.</p></div>
+  ) : (
+    <>
+      <section class="pl-section" aria-label="Guest totals">
+        <div class="card">
+          <p class="gbig"><b>{expected}</b> guests expected</p>
+          <p class="card-meta">
+            <span>{data.glance.guestsConfirmed} confirmed so far</span>
+            <span>{sum('onList')} on the invite list</span>
+            <span>{plural(sum('kids'), 'kid')} in the count</span>
+          </p>
+          {sum('wontGo') + sum('tentative') > 0 && (
+            <p class="card-note">{sum('wontGo')} on the list probably won’t come{sum('tentative') ? `, ${sum('tentative')} tentative` : ''}. They aren’t in the {expected}.</p>
+          )}
+        </div>
+      </section>
+
+      <section class="pl-section" aria-labelledby="side-h">
+        <h2 id="side-h">By side <span class="h-count">guests expected</span></h2>
+        <ul class="sides">
+          {sides.map((s) => (
+            <li>
+              <span class="side-name">{s.name}</span>
+              <span class="side-bar" aria-hidden="true"><i style={`width:${((s.count / max) * 100).toFixed(1)}%`}></i></span>
+              <b class="side-n">{s.count}</b>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="pl-section" aria-labelledby="diet-h">
+        <h2 id="diet-h">Special meals</h2>
+        <ul class="tiles diet">
+          <li><div class="tile"><b>{sum('halal')}</b><small>Halal</small></div></li>
+          <li><div class="tile"><b>{sum('vegan')}</b><small>Vegan</small></div></li>
+          <li><div class="tile"><b>{sum('glutenFree')}</b><small>Gluten-free</small></div></li>
+        </ul>
+      </section>
+
+      <section class="pl-section" aria-labelledby="grp-h">
+        <h2 id="grp-h">Groups <span class="h-count">{listed} of {groups.length} have names listed</span></h2>
+        <ul class="glist">
+          {groups.map((x) => (
+            <li class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">{x.group}</h3>
+                  <p class="vcat">{x.side}</p>
+                </div>
+                <p class="gcount"><b>{x.count}</b> expected</p>
+              </div>
+              <p class="card-meta">
+                {x.status && <span class={`chip ${x.status === 'Listed' ? 'chip-blue' : 'chip-gray'}`}>{x.status === 'Listed' ? '✓ Names listed' : x.status}</span>}
+                <span>{x.onList} on list</span>
+                {x.wontGo > 0 && <span>{x.wontGo} probably won’t come</span>}
+                {x.tentative > 0 && <span>{x.tentative} tentative</span>}
+                {x.kids > 0 && <span>{plural(x.kids, 'kid')}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p class="foot">Counts only. Names and addresses stay in the Guest Data sheet and never come into the planner.</p>
+    </>
+  )}
+</Planner>

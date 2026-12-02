@@ -217,3 +217,34 @@ body.planner [hidden]{display:none!important}
 .fid{margin:0 0 16px}
 .fid h2.card-title{font-family:var(--font-body);font-size:1rem;margin:0 0 4px}
 .signin-actions .pbtn{flex:1 1 100%}
+
+/* Step 4: Vendors */
+ul.vlist,ul.glist,ul.sides{list-style:none;margin:0;padding:0}
+.vcat{font-size:.85rem;color:var(--pl-muted);margin:0 0 2px!important}
+h3.card-title{font-family:var(--font-body);margin:0}
+.vfacts{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0 0;font-size:.92rem}
+.vfacts[hidden],.vfacts [hidden]{display:none}
+.vfacts dt{font-weight:600;color:var(--pl-muted)}
+.vfacts dd{margin:0;overflow-wrap:anywhere}
+.vall{white-space:pre-line;font-size:.9rem;margin:8px 0 0!important;overflow-wrap:anywhere}
+.vupdate form{margin-top:10px}
+.vupdate form + form{border-top:1px solid var(--pl-line);padding-top:10px}
+.vrow{display:flex;gap:8px;align-items:stretch}
+.vrow select{flex:1;min-height:44px}
+.vendor .card-actions .pbtn{min-height:44px}
+
+/* Step 4: Guests */
+.gbig{font-size:1rem}
+.gbig b{font-family:var(--font-display);font-size:2.2rem;line-height:1.1;margin-right:6px}
+.sides li{display:grid;grid-template-columns:8.5rem 1fr 2.5rem;gap:10px;align-items:center;min-height:36px}
+.side-name{font-weight:600;font-size:.95rem}
+.side-bar{height:12px;background:var(--pl-gray-soft);border-radius:999px;overflow:hidden}
+.side-bar i{display:block;height:100%;background:var(--pl-blue);border-radius:999px}
+.side-n{text-align:right;font-size:1.05rem}
+.tile{background:var(--pl-card);border:1px solid var(--pl-line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:1.5rem;line-height:1.2}
+.tile small{font-size:.85rem;font-weight:600;color:var(--pl-muted)}
+.glist .card-head{align-items:flex-start}
+.gcount{text-align:right;white-space:nowrap;font-size:.9rem;color:var(--pl-muted)}
+.gcount b{display:block;font-size:1.4rem;color:var(--pl-ink);line-height:1.1}
+ul.tiles.diet{grid-template-columns:repeat(3,1fr)}
