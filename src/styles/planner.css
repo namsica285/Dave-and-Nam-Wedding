@@ -248,3 +248,13 @@ h3.card-title{font-family:var(--font-body);margin:0}
 .gcount{text-align:right;white-space:nowrap;font-size:.9rem;color:var(--pl-muted)}
 .gcount b{display:block;font-size:1.4rem;color:var(--pl-ink);line-height:1.1}
 ul.tiles.diet{grid-template-columns:repeat(3,1fr)}
+
+/* Money: edit and add budget lines */
+.money-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.money-actions .pbtn{min-height:48px}
+.line-src{font-size:.85rem!important;margin-top:2px!important}
+.linkbtn{background:none;border:0;padding:0 2px;margin-top:2px;min-height:44px;font:inherit;font-weight:600;font-size:.92rem;color:var(--pl-blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px;border-radius:4px}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .two>div{display:grid;gap:6px}
+.sheet input:disabled{background:var(--pl-gray-soft);color:var(--pl-muted)}

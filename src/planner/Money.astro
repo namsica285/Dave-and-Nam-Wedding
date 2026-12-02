@@ -58,7 +58,10 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
           <p class="bar-key"><span>Line: {usd(m.target)} target</span><span>Bar end: {usd(m.ceiling)} ceiling</span></p>
           <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
         </div>
-        {cats.length > 0 && <button type="button" class="pbtn wide js-open-pay">Log a payment</button>}
+        <div class="money-actions">
+          {cats.length > 0 && <button type="button" class="pbtn js-open-pay">Log a payment</button>}
+          <button type="button" class="pbtn secondary js-add-line">Add a budget line</button>
+        </div>
       </section>
 
       {cats.length === 0 ? (
@@ -84,6 +87,13 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
                           <span><strong class="js-paid" data-v={b.paid}>{usd(b.paid)}</strong> paid</span>
                           {b.status && <span class={`chip ${statusChip(b)} js-bstatus`}>{b.status}</span>}
                         </p>
+                        <p class="tmeta line-src">
+                          <span>Estimate {b.estimate ? usd(b.estimate) : 'blank'}{b.locked.estimate ? ' (from the sheet)' : ''}</span>
+                          <span>Quote {b.quote ? usd(b.quote) : 'blank'}</span>
+                          {b.due && <span>Due {new Date(b.due + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+                        </p>
+                        <button type="button" class="linkbtn js-edit-line" aria-label={`Edit budget line: ${b.item}`}
+                          data-line={JSON.stringify({ row: b.row, category: b.category, item: b.item, estimate: b.estimate, quote: b.quote, status: b.status, due: b.due || '', locked: b.locked })}>Edit</button>
                       </li>
                     ))}
                   </ul>
@@ -93,7 +103,7 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
           </ul>
         </section>
       )}
-      <p class="foot">To add a line or change an estimate or quote, edit the Budget tab in the Command Center.</p>
+      <p class="foot">Changes here save to the Budget tab in the Command Center, and changes made in the sheet show here the next time you open this page. To remove a line, delete its row in the sheet.</p>
 
       <dialog class="sheet js-pay-sheet" aria-labelledby="pay-h" data-open={openPay ? '1' : undefined}>
         <form class="js-pay" method="dialog">
@@ -122,6 +132,48 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
           <div class="sheet-actions">
             <button type="submit" class="pbtn js-save" value="save">Save payment</button>
             <button type="button" class="pbtn secondary js-cancel">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="sheet js-line-sheet" aria-labelledby="line-h">
+        <form class="js-line" method="dialog">
+          <h2 id="line-h" class="sheet-h js-line-h">Edit budget line</h2>
+          <label for="ln-cat">Category</label>
+          <input id="ln-cat" name="category" list="ln-cats" maxlength="60" autocomplete="off" placeholder="For example Decor" />
+          <datalist id="ln-cats">{cats.map((c) => <option value={c.name} />)}</datalist>
+          <label for="ln-item">What is it?</label>
+          <input id="ln-item" name="item" maxlength="300" autocomplete="off" placeholder="For example Welcome bags for hotel guests" />
+          <div class="two">
+            <div>
+              <label for="ln-est">Estimate ($)</label>
+              <input id="ln-est" name="estimate" inputmode="decimal" autocomplete="off" placeholder="0" />
+            </div>
+            <div>
+              <label for="ln-quote">Quote ($)</label>
+              <input id="ln-quote" name="quote" inputmode="decimal" autocomplete="off" placeholder="Leave blank if none" />
+            </div>
+          </div>
+          <p class="hint js-est-locked" hidden>The estimate is worked out in the sheet (from the guest count or date), so change it there.</p>
+          <div class="two">
+            <div>
+              <label for="ln-status">Status</label>
+              <select id="ln-status" name="status">
+                <option>Estimate</option><option>Quoted</option><option>Booked</option><option>Paid in full</option>
+              </select>
+            </div>
+            <div>
+              <label for="ln-due">Due (optional)</label>
+              <input id="ln-due" name="due" type="date" />
+            </div>
+          </div>
+          <label for="ln-note">Note (optional)</label>
+          <input id="ln-note" name="note" maxlength="300" placeholder="For example: quote from Chris, Dec 2" />
+          <p class="preview js-line-preview" aria-live="polite"></p>
+          <p class="tmsg js-line-msg" hidden></p>
+          <div class="sheet-actions">
+            <button type="submit" class="pbtn js-line-save" value="save">Save changes</button>
+            <button type="button" class="pbtn secondary js-line-cancel">Cancel</button>
           </div>
         </form>
       </dialog>
@@ -206,6 +258,101 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
         toast.querySelector<HTMLElement>('.js-toast-undo')!.hidden = true;
         toast.hidden = false; setTimeout(() => (toast.hidden = true), 8000);
       }
+    });
+  }
+</script>
+
+<script>
+  // Edit a budget line / Add a budget line. One sheet does both. After a save the page reloads, so every total,
+  // category and the Dashboard numbers come fresh from the Command Center.
+  const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: n % 1 ? 2 : 0 });
+  const LERR: Record<string, string> = {
+    stale: 'This line changed in the sheet since you opened the page. Nothing was saved. Refresh to see the latest.',
+    duplicate: 'Another budget line already has that name. Use a different name so the two stay separate.',
+    full: 'The Budget tab has no empty row left above row 500. Nothing was saved. Add the line in the sheet.',
+    'not-writable': 'One of those cells holds a formula in the sheet, so the planner won’t overwrite it. Nothing was saved.',
+    'need-item': 'Enter a category and what it is.',
+    'bad-amount': 'Enter amounts as numbers, like 1200 or 1,200.50.',
+    'signed-out': 'You’re signed out. Nothing was saved. Sign in again, then retry.',
+  };
+  const lerr = (c: string) => LERR[c] ?? 'Couldn’t reach the Command Center. Nothing was saved. Try again.';
+  const sheet = document.querySelector<HTMLDialogElement>('.js-line-sheet');
+  const form = sheet?.querySelector<HTMLFormElement>('.js-line');
+  try {
+    const done = sessionStorage.getItem('pl_budget_saved');
+    if (done) {
+      sessionStorage.removeItem('pl_budget_saved');
+      const t = document.getElementById('pl-toast');
+      if (t) { t.querySelector<HTMLElement>('.js-toast-text')!.textContent = done; t.querySelector<HTMLElement>('.js-toast-undo')!.hidden = true; t.hidden = false; setTimeout(() => (t.hidden = true), 8000); }
+    }
+  } catch { /* private mode: no message, the page still shows the saved numbers */ }
+
+  if (sheet && form) {
+    type Line = { row: number; category: string; item: string; estimate: number; quote: number; status: string; due: string; locked: { estimate: boolean; quote: boolean } };
+    let current: Line | null = null;
+    let opener: HTMLElement | null = null;
+    const f = (n: string) => form.querySelector<HTMLInputElement | HTMLSelectElement>(`[name=${n}]`)!;
+    const msg = form.querySelector<HTMLElement>('.js-line-msg')!;
+    const preview = form.querySelector<HTMLElement>('.js-line-preview')!;
+    const btn = form.querySelector<HTMLButtonElement>('.js-line-save')!;
+    const setMsg = (t: string) => { msg.hidden = !t; msg.textContent = t; };
+    const num = (v: string) => (v.trim() === '' ? 0 : Math.round(Number(v.replace(/[$,\s]/g, '')) * 100) / 100);
+
+    function update() {
+      const e = num(f('estimate').value); const q = num(f('quote').value);
+      if (!Number.isFinite(e) || !Number.isFinite(q)) { preview.textContent = 'Enter amounts as numbers.'; return; }
+      const planned = q > 0 ? q : e;
+      preview.textContent = planned > 0
+        ? `Planned will be ${fmt(planned)} (${q > 0 ? 'the quote' : 'the estimate'}). The sheet adds it to the budget total.`
+        : 'With no estimate or quote, this line adds $0 to the budget total.';
+    }
+    ['estimate', 'quote'].forEach((n) => f(n).addEventListener('input', update));
+
+    function open(line: Line | null, from: HTMLElement) {
+      current = line; opener = from; setMsg('');
+      form.querySelector('.js-line-h')!.textContent = line ? 'Edit budget line' : 'Add a budget line';
+      btn.textContent = line ? 'Save changes' : 'Add line';
+      f('category').value = line?.category ?? ''; f('item').value = line?.item ?? '';
+      f('estimate').value = line?.estimate ? String(line.estimate) : ''; f('quote').value = line?.quote ? String(line.quote) : '';
+      f('status').value = line?.status || 'Estimate'; f('due').value = line?.due ?? ''; f('note').value = '';
+      const lockE = !!line?.locked.estimate; const lockQ = !!line?.locked.quote;
+      (f('estimate') as HTMLInputElement).disabled = lockE; (f('quote') as HTMLInputElement).disabled = lockQ;
+      form.querySelector<HTMLElement>('.js-est-locked')!.hidden = !lockE;
+      update(); sheet!.showModal(); (line ? f('item') : f('category')).focus();
+    }
+    document.querySelectorAll<HTMLButtonElement>('.js-edit-line').forEach((b) => b.addEventListener('click', () => open(JSON.parse(b.dataset.line!), b)));
+    document.querySelector<HTMLButtonElement>('.js-add-line')?.addEventListener('click', (e) => open(null, e.currentTarget as HTMLElement));
+    form.querySelector('.js-line-cancel')!.addEventListener('click', () => sheet.close());
+    sheet.addEventListener('close', () => opener?.focus());
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const est = num(f('estimate').value); const quote = num(f('quote').value);
+      if (!Number.isFinite(est) || !Number.isFinite(quote) || est < 0 || quote < 0) { setMsg(`! ${lerr('bad-amount')}`); return; }
+      const v = { category: f('category').value.trim(), item: f('item').value.trim(), estimate: est, quote, status: f('status').value, due: f('due').value };
+      if (!v.category || !v.item) { setMsg(`! ${lerr('need-item')}`); (v.category ? f('item') : f('category')).focus(); return; }
+      let body: Record<string, unknown>;
+      if (current) {
+        body = { action: 'edit', row: current.row, was: current.item, note: f('note').value };
+        if (v.category !== current.category) body.category = v.category;
+        if (v.item !== current.item) body.item = v.item;
+        if (!current.locked.estimate && est !== current.estimate) body.estimate = est;
+        if (!current.locked.quote && quote !== current.quote) body.quote = quote;
+        if (v.status !== current.status) body.status = v.status;
+        if (v.due !== current.due) body.due = v.due;
+        if (Object.keys(body).length === 4 && !String(body.note).trim()) { setMsg('Nothing changed yet. Edit a field, then save.'); return; }
+      } else body = { action: 'add', ...v, note: f('note').value };
+      btn.setAttribute('aria-busy', 'true'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Saving…';
+      const r = await fetch('/api/planner/budget/', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body),
+      }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = label;
+      if (!r?.ok || !j.ok) { setMsg(`! ${lerr(j.error || 'network')}`); return; }
+      const text = j.practice ? 'Practice only: nothing was saved.' : current ? `✓ Saved “${v.item}” to the Budget tab.` : `✓ Added “${v.item}” to the Budget tab.`;
+      try { sessionStorage.setItem('pl_budget_saved', text); } catch { /* fine */ }
+      sheet.close(); location.reload();
     });
   }
 </script>
