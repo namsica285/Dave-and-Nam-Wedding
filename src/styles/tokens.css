@@ -24,6 +24,7 @@
   --font-display:"Noto Serif Display",Georgia,"Times New Roman",serif;
   --font-body:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
   /* readable for every guest: body never under 17px, labels never under 15px */
+  --amber:#7A3B00;
   --step-label:clamp(.9375rem,.91rem + .12vw,1rem);
   --step--1:clamp(.9375rem,.91rem + .12vw,1rem);
   --step-0:clamp(1.0625rem,1rem + .3vw,1.1875rem);

@@ -70,7 +70,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
         <!-- Hidden trap for simple bots; people never see or fill it. -->
         <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
         <button class="btn" type="submit" id="send">{S.send}</button>
-        <p class="err" id="err" role="alert"></p>
+        <p class="err form-err" id="err" role="alert"></p>
         <p class="hint privacy">{S.privacy}</p>
       </form>
 
@@ -86,6 +86,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
 </Base>
 
 <script>
+  import { showFieldError, clearFieldErrors, clearFieldError } from '../../lib/fieldError';
   function init() {
     const root = document.getElementById('contact');
     if (!root || root.dataset.ready) return;
@@ -104,6 +105,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
         b.addEventListener('click', () => { picked.splice(i, 1); draw(); }); li.append(n, b); return li;
       }));
     };
+    for (const id of ['c-name', 'c-email', 'c-message']) { const f = document.getElementById(id)!; f.addEventListener('input', () => clearFieldError(f)); }
     document.getElementById('pick')!.addEventListener('click', () => fileIn.click());
     fileIn.addEventListener('change', () => {
       picked = [...picked, ...Array.from(fileIn.files || [])].slice(0, 3); fileIn.value = ''; draw();
@@ -118,15 +120,23 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
       throw new Error('big');
     }
     form.addEventListener('submit', async (ev) => {
-      ev.preventDefault(); err.textContent = '';
+      ev.preventDefault(); err.textContent = ''; clearFieldErrors(form);
       const fd = new FormData(form);
       const body: Record<string, unknown> = Object.fromEntries(fd.entries());
+      // the same checks the server makes, so a missing name or a mistyped email is pointed out at once, at its box
+      const v = (k: string) => String(body[k] || '').trim();
+      const miss = !v('name') ? ['c-name', 'name'] : !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(v('email')) ? ['c-email', 'email'] : v('message').length < 2 ? ['c-message', 'message'] : null;
+      if (miss) { showFieldError(document.getElementById(miss[0])!, text(miss[1])); return; }
       const label = btn.textContent; btn.disabled = true; btn.textContent = S.sending;
       try {
         try { body.files = await Promise.all(picked.map(shrink)); } catch { err.textContent = S.e_image; return; }
         const r = await fetch('/api/contact/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) { err.textContent = text(d.error); return; }
+        if (!r.ok) {
+          const box = ({ name: 'c-name', email: 'c-email', message: 'c-message' } as Record<string, string>)[d.error];
+          if (box) showFieldError(document.getElementById(box)!, text(d.error)); else err.textContent = text(d.error);
+          return;
+        }
         document.getElementById('practice')!.hidden = !d.practice;
         form.reset(); picked = []; draw();
         nightfall();
@@ -200,14 +210,14 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
   .practice[hidden],.card[hidden]{display:none}
   .card{width:100%;display:grid;gap:1.1rem;text-align:left;padding:clamp(1.25rem,4vw,2rem);border:1.5px solid color-mix(in srgb,var(--copper) 55%,transparent);border-radius:20px;background:#FFFDF7;margin-top:.5rem}
   .card > div{display:grid;gap:.5rem}
-  label{font:600 var(--step--1)/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink)}
+  label{font:600 var(--step--1)/1.3 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink)}
+  label:lang(vi){font-size:var(--step-0)}
   input,textarea{width:100%;padding:.7rem 1rem;font:500 1.1875rem/1.4 var(--font-body);color:var(--green);background:#fff;border:1.5px solid var(--green);border-radius:14px}
   input{min-height:3.5rem}
   textarea{min-height:10rem;resize:vertical}
   input:focus-visible,textarea:focus-visible{outline:3px solid var(--copper-deep);outline-offset:2px}
   .hint{margin:0;font-size:var(--step--1);color:var(--muted)}
-  .err{margin:0;min-height:1.5em;font-weight:600;color:#7A3B00}
-  .err:not(:empty)::before{content:"! ";font-weight:700}
+  .err{margin:0;min-height:1.5em}
   .btn{justify-self:start}
   .btn:disabled{opacity:.6;cursor:progress}
   .file-in{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}

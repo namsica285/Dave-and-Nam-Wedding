@@ -37,7 +37,7 @@ const c = {
     <div class="wrap intro">
       <LogoLotus gid="foil-gift" open={1} sw={26} light class="gift-lotus" />
       <BiHeading level="h1" en="Gifts" vi="Mừng Cưới" {lang} />
-      <p class="lead">{c.lead[lang][0]} <span class="glint">{c.lead[lang][1]}</span></p>
+      <p class="lead">{c.lead[lang][0]} <span class="glint"><span>{c.lead[lang][1]}</span></span></p>
       <p class="body">{c.body[lang]}</p>
     </div>
   </section>
@@ -114,10 +114,12 @@ const c = {
   :global(.gift-lotus){width:6rem;height:6.5rem}
   .lead{font-family:var(--font-display);font-size:var(--step-1);line-height:1.35;margin:.5rem auto 0;max-width:34ch;text-wrap:balance}
   .body{margin:0 auto;max-width:60ch;color:var(--muted)}
-  /* the second sentence is the point, so it carries the copper foil: deep copper that stays readable, with one soft glint drifting slowly across */
-  .glint{display:block;background:linear-gradient(90deg,#7E5134 0%,#7E5134 34%,#A8714B 42%,#EDCBA6 50%,#A8714B 58%,#7E5134 66%,#7E5134 100%) 0 0/26rem 100% repeat-x;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:glint-text 11s linear infinite}
-  @keyframes glint-text{to{background-position:26rem 0}}
-  @media (prefers-reduced-motion:reduce){.glint{animation:none}}
+  /* the second sentence is the point, so it carries the copper foil. The letters stay deep copper and fully readable;
+     the soft glint drifts slowly along a fine copper underline beneath them instead of through the letters. */
+  .glint{display:block;color:#7E5134}
+  .glint span{background:linear-gradient(90deg,#966D57 0%,#966D57 34%,#B68360 42%,#F4DAC1 50%,#B68360 58%,#966D57 66%,#966D57 100%) 0 100%/26rem 1.5px repeat-x;padding-bottom:.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone;animation:glint-line 11s linear infinite}
+  @keyframes glint-line{to{background-position:26rem 100%}}
+  @media (prefers-reduced-motion:reduce){.glint span{animation:none}}
 
   .ways{display:grid;gap:clamp(2.5rem,6vw,4rem);padding-block:clamp(3rem,7vw,5rem) clamp(4rem,9vw,7rem);max-width:48rem}
   .way p{margin:1rem 0 0}
@@ -127,7 +129,7 @@ const c = {
   summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:4rem;padding:.9rem 1.2rem}
   summary::-webkit-details-marker{display:none}
   .who{font-family:var(--font-display);font-size:var(--step-1)}
-  .toggle{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink);border-bottom:1.5px solid var(--copper);padding-bottom:2px}
+  .toggle{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);border-bottom:1.5px solid var(--copper);padding-bottom:2px}
   .h{display:none}
   .code[open] .s{display:none}
   .code[open] .h{display:inline}
