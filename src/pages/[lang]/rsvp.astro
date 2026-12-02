@@ -39,10 +39,10 @@ const S = {
     notesOnFile: 'Lời nhắn trước của quý vị vẫn được lưu. Để trống nếu muốn giữ nguyên, hoặc viết lời nhắn mới để thay thế.',
     privacy: 'Chúng tôi chỉ dùng hồi âm của quý vị để chuẩn bị cho ngày cưới. Chỉ Nam và Dave xem được, và chúng tôi sẽ xoá sau ngày cưới.',
     send: 'Gửi Hồi Âm', other: 'Không phải thiệp của quý vị? Nhập mã khác', sending: 'Đang gửi…',
-    prior: 'Quý vị đã hồi âm trước đó: {answer}. Có thể thay đổi bên dưới trước ngày 25 tháng 11, 2027.',
+    prior: 'Quý vị đã hồi âm trước đó: {answer}. Có thể thay đổi bên dưới trước ngày 25 tháng 11 năm 2027.',
     priorYes: 'hân hạnh tham dự, {n} người', priorNo: 'rất tiếc không thể đến',
     thanksYes: 'Cảm ơn quý vị. Chúng tôi rất mong được chung vui cùng quý vị.', thanksNo: 'Cảm ơn quý vị đã cho chúng tôi biết. Rất tiếc không thể đón tiếp quý vị, và chúng tôi vô cùng biết ơn tình cảm của quý vị.',
-    again: 'Quý vị có thể quay lại và nhập đúng 4 ký tự này để thay đổi Hồi Âm trước ngày 25 tháng 11, 2027.',
+    again: 'Quý vị có thể quay lại và nhập đúng 4 ký tự này để thay đổi Hồi Âm trước ngày 25 tháng 11 năm 2027.',
     practice: 'Chế độ thử nghiệm: chưa có gì được lưu.',
     e_code: 'Chúng tôi không tìm thấy mã này. Xin kiểm tra lại thiệp mời và thử lại.', e_locked: 'Quý vị đã thử quá nhiều lần. Xin chờ một giờ, hoặc liên hệ chúng tôi để được giúp.',
     e_server: 'Đã có trục trặc ở phía chúng tôi. Xin thử lại sau giây lát.', e_pick: 'Xin chọn quý vị có thể đến dự hay không.', e_email: 'Email này chưa đúng. Xin kiểm tra lại, hoặc để trống.',
@@ -70,13 +70,13 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
         <input id="code" name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="code-hint" />
         <p class="hint" id="code-hint">{S.hint}</p>
         <button class="btn" type="submit">{S.go}</button>
-        <p class="err" id="code-err" role="alert"></p>
+        <p class="err form-err" id="code-err" role="alert"></p>
       </form>
 
       <form id="reply-form" class="card" hidden novalidate>
         <h2 id="hello"></h2>
         <p class="prior" id="prior" hidden></p>
-        <fieldset>
+        <fieldset id="attend">
           <legend>{S.q}</legend>
           <div class="choices">
             <label class="choice"><input type="radio" name="attending" value="yes" /><span><i aria-hidden="true">✓</i>{S.yes}</span></label>
@@ -99,7 +99,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
           <p class="hint" id="email-hint">{S.emailHint}</p>
         </div>
         <button class="btn" type="submit" id="send">{S.send}</button>
-        <p class="err" id="reply-err" role="alert"></p>
+        <p class="err form-err" id="reply-err" role="alert"></p>
         <p class="hint privacy">{S.privacy}</p>
         <button class="linkish" type="button" id="other">{S.other}</button>
       </form>
@@ -117,6 +117,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
 </Base>
 
 <script>
+  import { showFieldError, clearFieldError, clearFieldErrors } from '../../lib/fieldError';
   type H = { name: string; max: number; attending?: 'yes' | 'no'; count?: number; emailOnFile?: string; hasNotes?: boolean; code: string; practice: boolean };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
@@ -140,11 +141,11 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
     const show = (el: HTMLElement) => { for (const x of [codeForm, replyForm, thanks]) x.hidden = x !== el; };
 
     async function lookup(code: string) {
-      codeErr.textContent = '';
+      codeErr.textContent = ''; clearFieldError(codeIn);
       const btn = codeForm.querySelector('button')!; btn.disabled = true;
       try {
         const { status, data } = await post({ action: 'lookup', code });
-        if (status !== 200) { codeErr.textContent = errText(data.error); return; }
+        if (status !== 200) { if (data.error === 'code') showFieldError(codeIn, S.e_code); else codeErr.textContent = errText(data.error); return; }
         house = data as H;
         $('practice').hidden = !house.practice;
         $('hello').textContent = fill(S.hello, { name: house.name });
@@ -165,20 +166,27 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
     }
     const sync = () => { manyBox.hidden = (replyForm.querySelector('input[name=attending]:checked') as HTMLInputElement | null)?.value !== 'yes'; };
 
-    codeForm.addEventListener('submit', (e) => { e.preventDefault(); const c = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { codeErr.textContent = S.e_code; return; } lookup(c); });
-    codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); codeErr.textContent = ''; });
-    replyForm.addEventListener('change', sync);
+    codeForm.addEventListener('submit', (e) => { e.preventDefault(); const c = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { showFieldError(codeIn, S.e_code); return; } lookup(c); });
+    codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); codeErr.textContent = ''; clearFieldError(codeIn); });
+    const attend = $<HTMLFieldSetElement>('attend');
+    replyForm.addEventListener('change', () => { sync(); clearFieldError(attend); });
+    emailIn.addEventListener('input', () => clearFieldError(emailIn));
     $('other').addEventListener('click', () => { house = null; replyForm.reset(); $('prior').hidden = true; show(codeForm); codeIn.focus(); });
 
     replyForm.addEventListener('submit', async (e) => {
       e.preventDefault(); if (!house) return;
-      replyErr.textContent = '';
+      replyErr.textContent = ''; clearFieldErrors(replyForm);
       const attending = (replyForm.querySelector('input[name=attending]:checked') as HTMLInputElement | null)?.value;
-      if (!attending) { replyErr.textContent = S.e_pick; return; }
+      if (!attending) { showFieldError(attend, S.e_pick, attend.querySelector('.choices')!); return; }
       const btn = $<HTMLButtonElement>('send'), label = btn.textContent; btn.disabled = true; btn.textContent = S.sending;
       try {
         const { status, data } = await post({ action: 'submit', code: house.code, attending, count: attending === 'yes' ? Number(count.value) : 0, email: emailIn.value, notes: notesIn.value });
-        if (status !== 200) { replyErr.textContent = errText(data.error); return; }
+        if (status !== 200) {
+          if (data.error === 'email') showFieldError(emailIn, S.e_email);
+          else if (data.error === 'attending') showFieldError(attend, S.e_pick, attend.querySelector('.choices')!);
+          else replyErr.textContent = errText(data.error);
+          return;
+        }
         $('thanks-h').textContent = attending === 'yes' ? S.thanksYes : S.thanksNo;
         $('thanks-sub').textContent = S.again;
         nightfall();
@@ -248,12 +256,15 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
   @keyframes dune-draw{to{stroke-dashoffset:0}}
   h2{font-size:var(--step-2)}
   .rsvp{position:relative;display:grid;gap:1.25rem;justify-items:start;padding-block:clamp(3rem,8vw,5.5rem) clamp(4rem,9vw,7rem);max-width:40rem}
-  .by{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--copper-ink);margin:0}
+  .by{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:calc(.1em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);margin:0}
+  /* Vietnamese dates read best like the printed invitation: serif, gently italic, no capitals */
+  .by:lang(vi){font:italic 400 var(--step-0)/1.4 var(--font-display);letter-spacing:0}
   .practice{margin:0;padding:.7rem 1rem;border:1.5px dashed #B8641B;border-radius:12px;background:#FFF1E0;color:#6B3A0E;font-size:var(--step--1)}
   .card{width:100%;display:grid;gap:1rem;padding:clamp(1.25rem,4vw,2rem);border:1.5px solid color-mix(in srgb,var(--copper) 55%,transparent);border-radius:20px;background:#FFFDF7;margin-top:.5rem}
   .card[hidden],#many-box[hidden],.practice[hidden],.prior[hidden]{display:none}
   .lead{margin:0;font-family:var(--font-display);font-size:var(--step-1);line-height:1.3}
-  label,legend{font:600 var(--step--1)/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink);padding:0}
+  label,legend{font:600 var(--step--1)/1.3 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);padding:0}
+  label:lang(vi),legend:lang(vi){font-size:var(--step-0)}
   fieldset{border:0;margin:0;padding:0;display:grid;gap:.9rem}
   input[type=text],input:not([type]),input[type=email],select,textarea{width:100%;min-height:3.5rem;padding:.7rem 1rem;font:500 1.1875rem/1.2 var(--font-body);color:var(--green);background:#fff;border:1.5px solid var(--green);border-radius:14px}
   #code{font-family:var(--font-display);font-size:2rem;letter-spacing:.35em;text-transform:uppercase;text-align:center;max-width:15rem}
@@ -263,8 +274,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
   .notes-label{text-transform:none;letter-spacing:.01em;font-size:var(--step-0);color:var(--green);margin-top:.5rem}
   input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--copper-deep);outline-offset:2px}
   .hint{margin:0;font-size:var(--step--1);color:var(--muted)}
-  .err{margin:0;min-height:1.5em;font-weight:600;color:#7A3B00}
-  .err:not(:empty)::before{content:"! ";font-weight:700}
+  .err{margin:0;min-height:1.5em}
   .choices{display:grid;gap:.7rem}
   .choice{display:block;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--step-0);color:var(--green)}
   .choice input{position:absolute;opacity:0;width:1px;height:1px}

@@ -74,7 +74,7 @@ const back = t(after.back);
   :global(main h1){font-size:var(--step-4)}
   :global(main h2){font-size:var(--step-3)}
   .hero{display:grid;gap:1rem;padding-block:clamp(2.5rem,7vw,5rem) clamp(2rem,5vw,3.5rem)}
-  .back{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--copper-ink);padding-block:.75rem;justify-self:start}
+  .back{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:calc(.06em * var(--caps-track,1));text-transform:var(--caps,uppercase);text-decoration:none;color:var(--copper-ink);padding-block:.75rem;justify-self:start}
   @media (hover:hover) and (pointer:fine){.back:hover{text-decoration:underline}}
   .lede{font-family:var(--font-display);font-size:var(--step-1);line-height:1.5;max-width:44rem;margin:0}
   .jump{list-style:none;margin:1rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.75rem}
@@ -83,13 +83,13 @@ const back = t(after.back);
 
   .tempo{display:grid;gap:1rem;padding-block:clamp(2.5rem,6vw,4.5rem) 0;scroll-margin-top:8rem;justify-items:start}
   .tempo:last-of-type{padding-bottom:clamp(4rem,9vw,7rem)}
-  .meta{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--copper-ink);margin:0}
+  .meta{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:calc(.06em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);margin:0}
   .intro{margin:0;font-size:var(--step-0)}
   .sep{width:6rem;margin-top:clamp(2.5rem,6vw,4.5rem)}
 
   /* Read more: tap to open, nothing on hover. Opens smoothly where the browser supports it. */
   .more{width:100%;max-width:var(--maxw)}
-  .more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:48px;padding:.75rem 1.5rem;border:1.5px solid var(--green);border-radius:999px;font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.1em;text-transform:uppercase;transition:background-color var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
+  .more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:48px;padding:.75rem 1.5rem;border:1.5px solid var(--green);border-radius:999px;font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:calc(.1em * var(--caps-track,1));text-transform:var(--caps,uppercase);transition:background-color var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out),transform var(--dur-fast) var(--ease-out)}
   .more summary::-webkit-details-marker{display:none}
   .more summary:active{transform:scale(.97)}
   @media (hover:hover) and (pointer:fine){.more summary:hover{background:var(--green);color:var(--ivory)}}

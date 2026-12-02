@@ -25,7 +25,7 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
       </ul>
     </nav>}
     <a class="lang" href={here} hreflang={other} lang={other} aria-label={t.langSwitchLabel}>{t.langSwitch}</a>
-    {!minimal && <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav">{t.menu}</button>}
+    {!minimal && <button class="menu" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="menu-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10" /></svg>{t.menu}</button>}
   </div>
   {progress && <div class="skyline wrap"><ProgressRidge /></div>}
 </header>
@@ -35,7 +35,8 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
      so it moves from ivory to dune to plum to night together with the page. */
   .site-header{
     position:sticky;top:0;z-index:50;color:var(--hdr-fg,var(--green));
-    background:color-mix(in srgb,var(--hdr-tint,var(--ivory)) 62%,transparent);
+    /* nearly solid, so text scrolling underneath no longer ghosts through; a touch of the sky still shows */
+    background:color-mix(in srgb,var(--hdr-tint,var(--ivory)) 92%,transparent);
     -webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);
     border-bottom:1px solid color-mix(in srgb,var(--copper) 28%,transparent);
     transition:color var(--dur-slow) var(--ease-out),background-color 700ms var(--ease-out),border-color 700ms var(--ease-out);
@@ -46,7 +47,7 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
   .brand :global(.mono){height:3.25rem;width:auto;aspect-ratio:2400/2000}
   nav{margin-left:auto}
   ul{display:flex;gap:clamp(1rem,2vw,2rem);list-style:none;margin:0;padding:0}
-  nav a{display:inline-block;padding:.65rem .1rem;text-decoration:none;font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:background-size var(--dur-base) var(--ease-out)}
+  nav a{display:inline-block;padding:.65rem .1rem;text-decoration:none;font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:background-size var(--dur-base) var(--ease-out)}
   nav a[aria-current="page"]{background-size:100% 1.5px}
   @media (hover:hover) and (pointer:fine){nav a:hover{background-size:100% 1.5px}}
   .lang{font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.04em;text-decoration:none;border:1.5px solid var(--copper);border-radius:999px;padding:.7rem 1.1rem;min-height:48px;display:inline-flex;align-items:center;transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-base) var(--ease-out)}
@@ -63,7 +64,11 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
     .lang{margin-left:auto}
     .back{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:48px;min-height:48px;margin-left:-.75rem;margin-right:-.75rem;color:var(--copper-deep,#7E5A47);text-decoration:none}
     .back:active{transform:scale(.94)}
-    .menu{display:inline-flex;align-items:center;min-height:48px;padding:0 1.1rem;background:none;border:1.5px solid currentColor;border-radius:999px;font:600 var(--step-label)/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:inherit;cursor:pointer}
+    .menu{display:inline-flex;align-items:center;min-height:48px;padding:0 1.1rem;background:none;border:1.5px solid currentColor;border-radius:999px;font:600 var(--step-label)/1 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:inherit;cursor:pointer}
+    .menu{gap:.55rem}
+    /* three lines in the copper line weight, the last one shorter, like the logo's hand-drawn strokes */
+    .menu-icon{flex:none;fill:none;stroke:var(--copper);stroke-width:1.6;stroke-linecap:round}
+    :global(html[data-tone="dark"]) .menu-icon{stroke:var(--copper-light)}
     .menu:active{transform:scale(.97)}
     nav{order:5;flex-basis:100%;margin:0;display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-base) var(--ease-out)}
     nav ul{overflow:hidden;flex-direction:column;gap:0;min-height:0}
@@ -89,8 +94,34 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
       if (hadPreviousPage && history.length > 1) { e.preventDefault(); history.back(); }
     });
   }
+  // Switching language keeps the guest's place: both languages share one layout and the same section ids,
+  // so the link carries the section the guest is reading; with no section in view it carries how far down they were.
+  function wireLang() {
+    const link = document.querySelector<HTMLAnchorElement>('.site-header .lang');
+    if (!link) return;
+    link.addEventListener('click', () => {
+      const base = link.getAttribute('href')!.split('#')[0];
+      const line = (document.querySelector('.site-header') as HTMLElement | null)?.getBoundingClientRect().bottom ?? 0;
+      let at: Element | null = null;
+      for (const el of document.querySelectorAll('main [id]')) {
+        if ((el as HTMLElement).offsetParent === null || el.closest('[hidden]')) continue;
+        if (el.getBoundingClientRect().top <= line + 24) at = el; else break;
+      }
+      const max = document.documentElement.scrollHeight - innerHeight;
+      if (at && scrollY > 80) link.href = `${base}#${at.id}`;
+      else {
+        link.href = base;
+        try { if (scrollY > 80 && max > 0) sessionStorage.setItem('dn-lang-y', String(scrollY / max)); } catch {}
+      }
+    });
+    // arriving from the other language with a saved position and no section to jump to: return to the same depth
+    let y: string | null = null;
+    try { y = sessionStorage.getItem('dn-lang-y'); sessionStorage.removeItem('dn-lang-y'); } catch {}
+    if (y && !location.hash) requestAnimationFrame(() => scrollTo({ top: Number(y) * (document.documentElement.scrollHeight - innerHeight), behavior: 'auto' }));
+  }
   function wire() {
     wireBack();
+    wireLang();
     const btn = document.querySelector<HTMLButtonElement>('.site-header .menu');
     const nav = document.getElementById('site-nav');
     if (!btn || !nav) return;

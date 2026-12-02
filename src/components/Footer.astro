@@ -14,9 +14,9 @@ const t = ui[lang];
 <style>
   footer{padding:3rem 0 2.5rem;text-align:center;margin-top:4rem}
   .line{font-family:var(--font-display);font-size:var(--step-1);margin:1.5rem auto .25rem}
-  .meta{font:500 var(--step-label)/1.5 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--copper-ink);margin:0 auto}
+  .meta{font:500 var(--step-label)/1.5 var(--font-body);letter-spacing:calc(.1em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);margin:0 auto}
   .contact-link{margin:1.25rem auto 0}
-  .contact-link a{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--copper-ink);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1.5px;padding:.6rem .4rem;display:inline-block}
+  .contact-link a{font:600 var(--step-label)/1.4 var(--font-body);letter-spacing:calc(.1em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1.5px;padding:.6rem .4rem;display:inline-block}
   /* on the night sky the dark copper disappears (1.4:1); the light copper reads at 5.1:1 */
   :global(body.tone-night) .contact-link a{color:var(--copper-light)}
 </style>

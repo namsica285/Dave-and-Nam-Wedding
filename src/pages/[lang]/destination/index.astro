@@ -181,7 +181,7 @@ const tentative = lang === 'en' ? 'Venue and details are tentative and may chang
   dl{margin:0}
   .panel dl{display:grid;gap:0;width:100%}
   .row{display:grid;gap:.25rem;padding-block:1rem;border-top:1px solid color-mix(in srgb,var(--copper) 35%,transparent)}
-  dt{font:600 var(--step-label)/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink)}
+  dt{font:600 var(--step-label)/1.3 var(--font-body);letter-spacing:calc(.08em * var(--caps-track,1));text-transform:var(--caps,uppercase);color:var(--copper-ink)}
   dd{margin:0;white-space:pre-line}
   @media (min-width:44rem){.row{grid-template-columns:11rem minmax(0,1fr);gap:1.5rem}}
 
