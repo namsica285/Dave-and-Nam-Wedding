@@ -5,8 +5,8 @@ import '../styles/global.css';
 import '../styles/planner.css';
 import { daysUntil, WEDDING_DATE } from '../lib/planner/data';
 
-interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string; user?: string; bare?: boolean }
-const { title, tab, practice = true, updatedAt, user, bare = false } = Astro.props;
+interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string; user?: string; bare?: boolean; countdown?: boolean; showTitle?: boolean }
+const { title, tab, practice = true, updatedAt, user, bare = false, countdown = true, showTitle = true } = Astro.props;
 const days = daysUntil(WEDDING_DATE);
 const tabs = [
   { id: 'today', label: 'Today', href: '/planner/', icon: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
@@ -37,7 +37,7 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     <header class="pl-top">
       <div class="pl-top-row">
         <p class="pl-brand">Dave &amp; Nam</p>
-        <p class="pl-count"><strong>{days}</strong> days to go</p>
+        {countdown && <p class="pl-count"><strong>{days}</strong> days to go</p>}
       </div>
       <div class="pl-sync">
         {practice ? <span class="chip chip-gray">Practice data</span> : null}
@@ -52,8 +52,9 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     {practice && (
       <p class="pl-banner" role="note">Practice mode: these tasks and numbers are made up, and nothing is saved to the Command Center.</p>
     )}
+    <slot name="hero" />
     <main id="main" tabindex="-1" class="pl-main">
-      <h1 class="pl-title">{title}</h1>
+      {showTitle ? <h1 class="pl-title">{title}</h1> : <h1 class="sr-only">{title}</h1>}
       <slot />
     </main>
     {!bare && <nav class="pl-nav" aria-label="Planner">
@@ -69,5 +70,6 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
       </ul>
     </nav>}
     <p class="sr-only" aria-live="polite" id="pl-live"></p>
+    <div class="pl-toast" id="pl-toast" role="status" hidden><span class="js-toast-text"></span><button type="button" class="js-toast-undo" hidden>Undo</button></div>
   </body>
 </html>

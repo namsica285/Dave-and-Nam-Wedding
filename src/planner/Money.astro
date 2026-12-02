@@ -1,6 +1,6 @@
 ---
-// Money: planned spend against the target and ceiling, then every Budget line by category.
-// Log payment adds the amount to that line's Paid cell and writes a dated note. Nothing else in the sheet changes.
+// Money: planned spend against the target and ceiling, then paid-of-planned by category (tap to see its lines).
+// One "Log a payment" button opens a sheet; it shows what will change before saving. Saving adds the amount to that line's Paid cell and writes a dated note. Nothing else in the sheet changes.
 import Planner from '../layouts/Planner.astro';
 import { loadPlan, type Plan, type BudgetLine } from '../lib/planner/data';
 import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
@@ -30,6 +30,9 @@ const cats = data
       .sort((a, b) => b.planned - a.planned)
   : [];
 const statusChip = (b: BudgetLine) => (b.status === 'Paid in full' || b.status === 'Booked' ? 'chip-blue' : 'chip-gray');
+const slug = (x: string) => x.replace(/\W+/g, '-').toLowerCase();
+const share = (paid: number, planned: number) => `${planned > 0 ? Math.min(100, (paid / planned) * 100).toFixed(1) : 0}%`;
+const openPay = Astro.url.searchParams.get('pay') === '1';
 ---
 <Planner title="Money" tab="money" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
   {!data || !m ? (
@@ -55,94 +58,154 @@ const statusChip = (b: BudgetLine) => (b.status === 'Paid in full' || b.status =
           <p class="bar-key"><span>Line: {usd(m.target)} target</span><span>Bar end: {usd(m.ceiling)} ceiling</span></p>
           <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
         </div>
+        {cats.length > 0 && <button type="button" class="pbtn wide js-open-pay">Log a payment</button>}
       </section>
 
       {cats.length === 0 ? (
         <div class="state"><p>No budget lines yet. Add them on the Budget tab in the Command Center.</p></div>
-      ) : cats.map((c) => (
-        <section class="pl-section" aria-labelledby={`cat-${c.name.replace(/\W+/g, '-')}`}>
-          <h2 id={`cat-${c.name.replace(/\W+/g, '-')}`}>{c.name} <span class="h-count">{usd(c.planned)} planned</span></h2>
-          <ul class="cards">
-            {c.lines.map((b) => (
-              <li class="card line" data-row={b.row} data-item={b.item}>
-                <p class="card-title">{b.item}</p>
-                <p class="card-meta">
-                  <span>{b.planned ? `${usd(b.planned)} planned` : 'Not counted in the budget'}</span>
-                  <span><strong class="js-paid" data-v={b.paid}>{usd(b.paid)}</strong> paid</span>
-                  {b.status && <span class={`chip ${statusChip(b)} js-bstatus`}>{b.status}</span>}
-                </p>
-                <div class="card-actions">
-                  <details class="note-box">
-                    <summary class="pbtn secondary">Log payment</summary>
-                    <form class="js-pay">
-                      <label for={`amt-${b.row}`}>Amount paid ($)</label>
-                      <input id={`amt-${b.row}`} name="amount" inputmode="decimal" autocomplete="off" required pattern="[0-9,]*(\.[0-9]{1,2})?" placeholder="1,000" />
-                      <label for={`pn-${b.row}`}>Note (optional)</label>
-                      <input id={`pn-${b.row}`} name="note" maxlength="300" placeholder="Deposit by card" />
-                      <label for={`ps-${b.row}`}>Status</label>
-                      <select id={`ps-${b.row}`} name="status">
-                        <option value="">Leave as {b.status || 'is'}</option>
-                        <option>Booked</option>
-                        <option>Paid in full</option>
-                      </select>
-                      <p class="hint">Adds to Paid ({usd(b.paid)} now) and writes a dated note. Check the amount: to undo, fix the Paid cell in the sheet.</p>
-                      <button type="submit" class="pbtn">Save payment</button>
-                    </form>
-                  </details>
-                </div>
-                <p class="card-meta js-msg" role="status" hidden></p>
+      ) : (
+        <section class="pl-section" aria-labelledby="cats-h">
+          <h2 id="cats-h">By category <span class="h-count">paid of planned</span></h2>
+          <ul class="cats">
+            {cats.map((c) => (
+              <li>
+                <details class="cat" data-cat={c.name}>
+                  <summary>
+                    <span class="cat-name">{c.name}</span>
+                    <span class="cat-v"><strong class="js-cat-paid" data-v={c.paid}>{usd(c.paid)}</strong> of {usd(c.planned)}</span>
+                    <span class="mini" aria-hidden="true"><i class="js-cat-bar" data-planned={c.planned} style={`width:${share(c.paid, c.planned)}`}></i></span>
+                  </summary>
+                  <ul class="lines">
+                    {c.lines.map((b) => (
+                      <li class="line" data-row={b.row}>
+                        <p class="line-item">{b.item}</p>
+                        <p class="tmeta">
+                          <span>{b.planned ? `${usd(b.planned)} planned` : 'Not counted in the budget'}</span>
+                          <span><strong class="js-paid" data-v={b.paid}>{usd(b.paid)}</strong> paid</span>
+                          {b.status && <span class={`chip ${statusChip(b)} js-bstatus`}>{b.status}</span>}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             ))}
           </ul>
         </section>
-      ))}
+      )}
       <p class="foot">To add a line or change an estimate or quote, edit the Budget tab in the Command Center.</p>
+
+      <dialog class="sheet js-pay-sheet" aria-labelledby="pay-h" data-open={openPay ? '1' : undefined}>
+        <form class="js-pay" method="dialog">
+          <h2 id="pay-h" class="sheet-h">Log a payment</h2>
+          <label for="pay-line">What did you pay for?</label>
+          <select id="pay-line" name="line" required>
+            <option value="">Choose a budget line</option>
+            {cats.map((c) => (
+              <optgroup label={c.name}>
+                {c.lines.map((b) => <option value={b.row} data-item={b.item} data-paid={b.paid} data-status={b.status} data-cat={c.name}>{b.item.length > 60 ? b.item.slice(0, 57) + '…' : b.item}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <label for="pay-amt">Amount ($)</label>
+          <input id="pay-amt" name="amount" inputmode="decimal" autocomplete="off" placeholder="For example 1,000" />
+          <label for="pay-note">Note (optional)</label>
+          <input id="pay-note" name="note" maxlength="300" placeholder="For example: deposit by card" />
+          <label for="pay-status">Status</label>
+          <select id="pay-status" name="status">
+            <option value="">Leave as it is</option>
+            <option>Booked</option>
+            <option>Paid in full</option>
+          </select>
+          <p class="preview js-preview" aria-live="polite">Choose a line and an amount to see what will change.</p>
+          <p class="tmsg js-pay-msg" hidden></p>
+          <div class="sheet-actions">
+            <button type="submit" class="pbtn js-save" value="save">Save payment</button>
+            <button type="button" class="pbtn secondary js-cancel">Cancel</button>
+          </div>
+        </form>
+      </dialog>
     </>
   )}
 </Planner>
 
 <script>
-  const live = document.getElementById('pl-live');
-  const say = (s: string) => { if (live) { live.textContent = ''; setTimeout(() => (live.textContent = s), 50); } };
-  const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
+  const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: n % 1 ? 2 : 0 });
   const ERR: Record<string, string> = {
     stale: 'This line changed in the sheet since you opened the page. Nothing was saved. Refresh to see the latest.',
     'signed-out': 'You’re signed out. Nothing was saved. Sign in again, then retry.',
     'not-writable': 'That cell holds a formula in the sheet, so the planner won’t overwrite it. Nothing was saved.',
-    'bad-amount': 'Enter an amount above $0, like 1000 or 1,000.50. Nothing was saved.',
+    'bad-amount': 'Enter an amount above $0, like 1000 or 1,000.50.',
+    'no-line': 'Choose what you paid for.',
   };
   const errText = (c: string) => ERR[c] ?? 'Couldn’t reach the Command Center. Nothing was saved. Try again.';
+  const sheet = document.querySelector<HTMLDialogElement>('.js-pay-sheet');
+  const form = sheet?.querySelector<HTMLFormElement>('.js-pay');
+  const opener = document.querySelector<HTMLButtonElement>('.js-open-pay');
+  const toast = document.getElementById('pl-toast');
 
-  document.querySelectorAll<HTMLFormElement>('.js-pay').forEach((form) => {
+  if (sheet && form && opener) {
+    const line = form.querySelector<HTMLSelectElement>('[name=line]')!;
+    const amt = form.querySelector<HTMLInputElement>('[name=amount]')!;
+    const status = form.querySelector<HTMLSelectElement>('[name=status]')!;
+    const preview = form.querySelector<HTMLElement>('.js-preview')!;
+    const msg = form.querySelector<HTMLElement>('.js-pay-msg')!;
+    const btn = form.querySelector<HTMLButtonElement>('.js-save')!;
+    const amount = () => Number(amt.value.replace(/[$,\s]/g, ''));
+    const chosen = () => line.selectedOptions[0]?.value ? line.selectedOptions[0] : null;
+    const setMsg = (t: string) => { msg.hidden = !t; msg.textContent = t; };
+
+    function update() {
+      const o = chosen(); const a = amount();
+      if (!o || !(a > 0)) { preview.textContent = 'Choose a line and an amount to see what will change.'; return; }
+      const paid = Number(o.dataset.paid || 0);
+      const st = status.value;
+      preview.innerHTML = '';
+      const t = document.createElement('span');
+      t.textContent = `Paid goes from ${usd(paid)} to ${usd(paid + a)}.` + (st && st !== o.dataset.status ? ` Status changes from ${o.dataset.status || 'blank'} to ${st}.` : '') + ' To undo later, fix the Paid cell in the sheet.';
+      preview.append(t);
+    }
+    [line, amt, status].forEach((el) => el.addEventListener('input', update));
+    const open = () => { setMsg(''); sheet.showModal(); line.focus(); };
+    opener.addEventListener('click', open);
+    form.querySelector('.js-cancel')!.addEventListener('click', () => sheet.close());
+    sheet.addEventListener('close', () => opener.focus());
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
+    if (sheet.dataset.open) open();
+
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const card = form.closest<HTMLElement>('.line')!;
-      const msg = card.querySelector<HTMLElement>('.js-msg')!;
-      const btn = form.querySelector<HTMLButtonElement>('button')!;
-      const fd = new FormData(form);
-      const amount = Number(String(fd.get('amount') || '').replace(/[$,\s]/g, ''));
-      const show = (t: string, warn: boolean) => { msg.hidden = false; msg.textContent = t; msg.classList.toggle('msg-warn', warn); say(t); };
-      if (!(amount > 0)) { show(`! ${errText('bad-amount')}`, true); form.querySelector<HTMLInputElement>('[name=amount]')?.focus(); return; }
+      const o = chosen(); const a = Math.round(amount() * 100) / 100;
+      if (!o) { setMsg(`! ${errText('no-line')}`); line.focus(); return; }
+      if (!(a > 0)) { setMsg(`! ${errText('bad-amount')}`); amt.focus(); return; }
       btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Saving…';
       const r = await fetch('/api/planner/payment/', {
         method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
-        body: JSON.stringify({ row: Number(card.dataset.row), item: card.dataset.item, amount, note: fd.get('note') || '', status: fd.get('status') || '' }),
+        body: JSON.stringify({ row: Number(o.value), item: o.dataset.item, amount: a, note: form.note.value || '', status: status.value }),
       }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {};
       btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'Save payment';
-      if (!r?.ok || !j.ok) { show(`! ${errText(j.error || 'network')}`, true); return; }
-      const paidEl = card.querySelector<HTMLElement>('.js-paid')!;
-      const newPaid = j.practice ? Number(paidEl.dataset.v) + amount : j.paid;
-      paidEl.dataset.v = String(newPaid); paidEl.textContent = usd(newPaid);
+      if (!r?.ok || !j.ok) { setMsg(`! ${errText(j.error || 'network')}`); return; }
+      // Update what's on screen: the line, its category and the total.
+      const newPaid = j.practice ? Number(o.dataset.paid || 0) + a : j.paid;
+      o.dataset.paid = String(newPaid);
+      if (status.value) o.dataset.status = status.value;
+      const lineEl = document.querySelector<HTMLElement>(`.line[data-row="${o.value}"]`);
+      const p = lineEl?.querySelector<HTMLElement>('.js-paid');
+      if (p) { p.dataset.v = String(newPaid); p.textContent = usd(newPaid); }
+      const chip = lineEl?.querySelector<HTMLElement>('.js-bstatus');
+      if (chip && status.value) { chip.textContent = status.value; chip.className = 'chip chip-blue js-bstatus'; }
+      const cat = document.querySelector<HTMLElement>(`.cat[data-cat="${CSS.escape(o.dataset.cat || '')}"]`);
+      const cp = cat?.querySelector<HTMLElement>('.js-cat-paid'); const cb = cat?.querySelector<HTMLElement>('.js-cat-bar');
+      if (cp) { const v = Number(cp.dataset.v) + a; cp.dataset.v = String(v); cp.textContent = usd(v); if (cb) cb.style.width = `${Math.min(100, (v / Number(cb.dataset.planned || 1)) * 100)}%`; }
       const tot = document.querySelector<HTMLElement>('.js-paid-total');
-      if (tot) { const v = Number(tot.dataset.v) + amount; tot.dataset.v = String(v); tot.textContent = usd(v); }
-      const st = String(fd.get('status') || '');
-      const chip = card.querySelector<HTMLElement>('.js-bstatus');
-      if (st && chip) { chip.textContent = st; chip.className = 'chip chip-blue js-bstatus'; }
-      form.reset();
-      form.closest('details')?.removeAttribute('open');
-      show(j.practice ? `Practice only: ${usd(amount)} not saved.` : `✓ ${usd(amount)} logged. Saved to the Command Center.`, false);
-      card.querySelector<HTMLElement>('summary')?.focus();
+      if (tot) { const v = Number(tot.dataset.v) + a; tot.dataset.v = String(v); tot.textContent = usd(v); }
+      form.reset(); update(); sheet.close();
+      if (toast) {
+        toast.querySelector<HTMLElement>('.js-toast-text')!.textContent = j.practice ? `Practice only: ${usd(a)} not saved.` : `✓ ${usd(a)} logged. Saved to the Command Center.`;
+        toast.querySelector<HTMLElement>('.js-toast-undo')!.hidden = true;
+        toast.hidden = false; setTimeout(() => (toast.hidden = true), 8000);
+      }
     });
-  });
+  }
 </script>

@@ -1,125 +1,140 @@
 ---
-// One task as a card: due date, owner, status, and the two saves (Complete task / Undo, Add a note).
-// The saves go to /api/planner/task/, which writes only the Status or Notes cell of this one Timeline row.
+// One task as a checklist row. Tap the circle to complete it (tap again, or Undo in the bar, to reopen).
+// Notes stay folded under "N notes" with Add a note inside. Saves go to /api/planner/task/, which writes only
+// the Status or Notes cell of this one Timeline row.
 import { daysUntil, type Task } from '../lib/planner/data';
 
-interface Props { t: Task; notes?: boolean }
-const { t, notes = true } = Astro.props;
+interface Props { t: Task; notes?: boolean; relative?: boolean }
+const { t, notes = true, relative = false } = Astro.props;
 
-const short = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: daysUntil(iso) > 300 ? 'numeric' : undefined });
-function dueText() {
-  if (!t.due) return { late: false, text: 'No due date' };
-  const d = daysUntil(t.due);
-  if (t.status === 'Done') return { late: false, text: `Was due ${short(t.due)}` };
-  if (d < 0) return { late: true, text: `Overdue by ${-d} ${-d === 1 ? 'day' : 'days'} · ${short(t.due)}` };
-  if (d === 0) return { late: true, text: 'Due today' };
-  return { late: false, text: `Due in ${d} ${d === 1 ? 'day' : 'days'} · ${short(t.due)}` };
-}
-const due = dueText();
+const fmt = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const done = t.status === 'Done';
-const chip = done ? 'chip-blue' : t.status === 'In progress' ? 'chip-blue' : 'chip-gray';
-const lastNote = t.notes.split('\n').filter(Boolean).pop();
+const d = t.due ? daysUntil(t.due) : null;
+const late = !done && d !== null && d <= 0;
+const dueText = !t.due ? 'No due date'
+  : late ? (d === 0 ? 'Due today' : `Overdue by ${-d!} ${d === -1 ? 'day' : 'days'} · ${fmt(t.due)}`)
+  : relative ? `${fmt(t.due)} · in ${d} ${d === 1 ? 'day' : 'days'}` : fmt(t.due);
+const lines = t.notes.split('\n').map((s) => s.trim()).filter(Boolean);
+const noteCount = lines.length;
 ---
-<li class:list={['card task', { 'is-done': done }]} data-row={t.row} data-task={t.task} data-status={t.status} data-prev={done ? 'To do' : t.status}>
-  <p class="card-title">{t.task}</p>
-  <p class="card-meta">
-    <span class:list={['js-due', { 'due-late': due.late, 'is-quiet': done }]}>{due.late ? '! ' : ''}{due.text}</span>
-    <span>{t.owner}</span>
-    <span class={`chip ${chip} js-status`}>{done ? '✓ Done' : t.status}</span>
-  </p>
-  {notes && lastNote && <p class="card-note js-note">{lastNote}</p>}
-  {notes && !lastNote && <p class="card-note js-note" hidden></p>}
-  <div class="card-actions">
-    <button type="button" class:list={['pbtn js-complete', { secondary: done }]}>{done ? 'Undo task' : 'Complete task'}</button>
+<li class:list={['trow task', { 'is-done': done }]} data-row={t.row} data-task={t.task} data-status={t.status} data-prev={done ? 'To do' : t.status}>
+  <button type="button" class="tcheck js-complete" aria-pressed={done ? 'true' : 'false'} aria-label={`Complete task: ${t.task}`}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  </button>
+  <div class="tbody">
+    <p class="ttitle">{t.task}</p>
+    <p class="tmeta">
+      <span class:list={['js-due', { 'due-late': late }]}>{late ? '! ' : ''}{dueText}</span>
+      <span>{t.owner}</span>
+      {t.status === 'In progress' && <span class="chip chip-blue">In progress</span>}
+      <span class="chip chip-blue js-done-chip" hidden={!done}>✓ Done</span>
+    </p>
     {notes && (
-      <details class="note-box">
-        <summary class="pbtn secondary">Add a note</summary>
+      <details class="tnotes">
+        <summary><span class="js-note-count">{noteCount === 0 ? 'Add a note' : `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`}</span></summary>
+        <ul class="note-list js-note-list">{lines.map((l) => <li>{l}</li>)}</ul>
         <form class="js-note-form">
-          <label for={`note-${t.row}`}>Note for this task</label>
-          <textarea id={`note-${t.row}`} name="note" rows="2" maxlength="500" required></textarea>
-          <p class="hint">Saved under the task’s Notes in the sheet, with today’s date and your name. Older notes stay.</p>
+          <label for={`note-${t.row}`}>New note</label>
+          <textarea id={`note-${t.row}`} name="note" rows="2" maxlength="500"></textarea>
+          <p class="hint">Saved in the sheet with today’s date and your name. Older notes stay.</p>
           <button type="submit" class="pbtn">Save note</button>
         </form>
       </details>
     )}
+    <p class="tmsg js-msg" hidden></p>
   </div>
-  <p class="card-meta js-msg" role="status" hidden></p>
 </li>
 
 <script>
-  // Complete task, Undo task and Save note. Each shows "Saving…", then the result on the same card.
-  // If the save fails nothing changes on screen except an orange message saying what to do.
-  const live = document.getElementById('pl-live');
-  const say = (s: string) => { if (live) { live.textContent = ''; setTimeout(() => (live.textContent = s), 50); } };
+  // Shared by Today and Tasks. Each save shows its result: the circle fills and the Undo bar appears,
+  // or an orange message on the row says what went wrong (and the row stays as it was).
+  const toast = document.getElementById('pl-toast');
+  const toastText = toast?.querySelector<HTMLElement>('.js-toast-text');
+  const toastUndo = toast?.querySelector<HTMLButtonElement>('.js-toast-undo');
+  let toastTimer = 0;
+  let undoFn: (() => void) | null = null;
+  function showToast(text: string, undo?: () => void) {
+    if (!toast || !toastText || !toastUndo) return;
+    clearTimeout(toastTimer);
+    toastText.textContent = text;
+    undoFn = undo ?? null;
+    toastUndo.hidden = !undo;
+    toast.hidden = false;
+    toastTimer = window.setTimeout(() => { toast.hidden = true; undoFn = null; }, 8000);
+  }
+  toastUndo?.addEventListener('click', () => { const f = undoFn; toast!.hidden = true; undoFn = null; f?.(); });
+
   const ERR: Record<string, string> = {
-    stale: 'This task changed in the sheet since you opened the page. Nothing was saved. Refresh to see the latest.',
+    stale: 'This task changed in the sheet since you opened the page. Nothing was saved. Pull down to refresh.',
     'signed-out': 'You’re signed out. Nothing was saved. Sign in again, then retry.',
     'not-writable': 'That cell holds a formula in the sheet, so the planner won’t overwrite it. Nothing was saved.',
   };
   const errText = (code: string) => ERR[code] ?? 'Couldn’t reach the Command Center. Nothing was saved. Try again.';
 
-  async function save(card: HTMLElement, payload: Record<string, unknown>) {
+  async function save(row: HTMLElement, payload: Record<string, unknown>) {
     const r = await fetch('/api/planner/task/', {
       method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
-      body: JSON.stringify({ row: Number(card.dataset.row), task: card.dataset.task, ...payload }),
+      body: JSON.stringify({ row: Number(row.dataset.row), task: row.dataset.task, ...payload }),
     }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
-    return r?.ok && j.ok ? { ok: true as const, practice: !!j.practice, notes: j.notes as string | undefined } : { ok: false as const, error: j.error || 'network' };
+    return r?.ok && j.ok ? { ok: true as const, practice: !!j.practice, notes: j.notes as string | undefined } : { ok: false as const, error: (j.error as string) || 'network' };
   }
-  function showMsg(card: HTMLElement, text: string, warn: boolean) {
-    const msg = card.querySelector<HTMLElement>('.js-msg')!;
-    msg.hidden = !text;
-    msg.textContent = text;
-    msg.classList.toggle('msg-warn', warn);
+  function rowMsg(row: HTMLElement, text: string) {
+    const m = row.querySelector<HTMLElement>('.js-msg')!;
+    m.hidden = !text;
+    m.textContent = text;
+  }
+  function paint(row: HTMLElement, done: boolean) {
+    row.classList.toggle('is-done', done);
+    row.querySelector('.js-complete')?.setAttribute('aria-pressed', String(done));
+    const chip = row.querySelector<HTMLElement>('.js-done-chip');
+    if (chip) chip.hidden = !done;
+    row.querySelector('.js-due')?.classList.toggle('is-quiet', done);
+  }
+
+  async function toggle(row: HTMLElement) {
+    const btn = row.querySelector<HTMLButtonElement>('.js-complete')!;
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    const wasDone = row.classList.contains('is-done');
+    const next = wasDone ? row.dataset.prev || 'To do' : 'Done';
+    paint(row, !wasDone); // show it at once; put it back if the save fails
+    btn.setAttribute('aria-busy', 'true');
+    const res = await save(row, { action: 'status', status: next });
+    btn.removeAttribute('aria-busy');
+    if (!res.ok) { paint(row, wasDone); rowMsg(row, `! ${errText(res.error)}`); showToast(`Not saved. ${errText(res.error)}`); return; }
+    if (!wasDone) row.dataset.prev = row.dataset.status || 'To do';
+    row.dataset.status = next;
+    rowMsg(row, '');
+    const saved = res.practice ? 'Practice only, not saved.' : 'Saved.';
+    if (wasDone) showToast(`Reopened: back to ${next}. ${saved}`);
+    else showToast(`✓ Marked done. ${saved}`, () => { toggle(row); btn.focus(); });
   }
 
   document.querySelectorAll<HTMLButtonElement>('.task .js-complete').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const card = btn.closest<HTMLElement>('.task')!;
-      const chip = card.querySelector<HTMLElement>('.js-status')!;
-      const due = card.querySelector<HTMLElement>('.js-due');
-      const name = card.dataset.task ?? 'task';
-      const wasDone = card.classList.contains('is-done');
-      const next = wasDone ? card.dataset.prev || 'To do' : 'Done';
-      const label = btn.textContent;
-      btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Saving…';
-      const res = await save(card, { action: 'status', status: next });
-      btn.removeAttribute('aria-busy'); btn.disabled = false;
-      if (!res.ok) { btn.textContent = label; showMsg(card, `! ${errText(res.error)}`, true); say(errText(res.error)); btn.focus(); return; }
-      if (!wasDone) card.dataset.prev = card.dataset.status || 'To do';
-      card.dataset.status = next;
-      card.classList.toggle('is-done', !wasDone);
-      due?.classList.toggle('is-quiet', !wasDone);
-      chip.className = `chip ${next === 'Done' || next === 'In progress' ? 'chip-blue' : 'chip-gray'} js-status`;
-      chip.textContent = next === 'Done' ? '✓ Done' : next;
-      btn.textContent = wasDone ? 'Complete task' : 'Undo task';
-      btn.classList.toggle('secondary', !wasDone);
-      const where = res.practice ? 'Practice only: not saved.' : 'Saved to the Command Center.';
-      showMsg(card, wasDone ? `Back to ${next}. ${where}` : `✓ Marked done. ${where}`, false);
-      say(wasDone ? `Back to ${next}: ${name}.` : `Marked done: ${name}. Undo task is available.`);
-      btn.focus();
-    });
+    btn.addEventListener('click', () => toggle(btn.closest<HTMLElement>('.task')!));
   });
 
   document.querySelectorAll<HTMLFormElement>('.task .js-note-form').forEach((form) => {
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const card = form.closest<HTMLElement>('.task')!;
+      const row = form.closest<HTMLElement>('.task')!;
       const box = form.querySelector('textarea')!;
       const btn = form.querySelector<HTMLButtonElement>('button')!;
       const text = box.value.trim();
-      if (!text) { box.focus(); return; }
+      if (!text) { rowMsg(row, '! Write the note first, then Save note.'); box.focus(); return; }
       btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Saving…';
-      const res = await save(card, { action: 'note', note: text });
+      const res = await save(row, { action: 'note', note: text });
       btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'Save note';
-      if (!res.ok) { showMsg(card, `! ${errText(res.error)}`, true); say(errText(res.error)); box.focus(); return; }
-      const line = card.querySelector<HTMLElement>('.js-note');
-      if (line) { line.hidden = false; line.textContent = res.notes ? res.notes.split('\n').filter(Boolean).pop()! : text; }
+      if (!res.ok) { rowMsg(row, `! ${errText(res.error)}`); box.focus(); return; }
+      const list = row.querySelector<HTMLElement>('.js-note-list')!;
+      const li = document.createElement('li');
+      li.textContent = res.notes ? res.notes.split('\n').filter(Boolean).pop()! : text;
+      list.append(li);
+      const n = list.children.length;
+      row.querySelector('.js-note-count')!.textContent = `${n} ${n === 1 ? 'note' : 'notes'}`;
       box.value = '';
-      form.closest('details')?.removeAttribute('open');
-      showMsg(card, res.practice ? 'Practice only: note not saved.' : '✓ Note saved to the Command Center.', false);
-      say('Note saved.');
-      card.querySelector<HTMLElement>('.note-box summary')?.focus();
+      rowMsg(row, '');
+      showToast(res.practice ? 'Practice only: note not saved.' : '✓ Note saved.');
     });
   });
 </script>

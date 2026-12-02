@@ -3,7 +3,7 @@
 // Reads the Command Center (Timeline, Budget, Dashboard numbers). Add ?state=empty or ?state=error to see those screens.
 import Planner from '../layouts/Planner.astro';
 import TaskCard from './TaskCard.astro';
-import { loadPlan, byDue, type Plan } from '../lib/planner/data';
+import { loadPlan, byDue, daysUntil, WEDDING_DATE, type Plan } from '../lib/planner/data';
 import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
 import { checkConnection, type Connection } from '../lib/planner/sheets';
 
@@ -24,12 +24,29 @@ try {
 const conn: Connection = await checkConnection();
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const nextUp = data ? byDue(data.tasks.filter((t) => t.status !== 'Done')).slice(0, 5) : [];
+const open = data ? byDue(data.tasks.filter((t) => t.status !== 'Done')) : [];
+// Due within 31 days (including anything overdue); if none, the next three so the list is never empty for long.
+const soon = open.filter((t) => t.due && daysUntil(t.due) <= 31);
+const nextUp = soon.length ? soon.slice(0, 6) : open.slice(0, 3);
+const weddingIso = data?.glance.weddingDate || WEDDING_DATE;
+const days = daysUntil(weddingIso);
+const longDate = new Date(weddingIso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const vendorsAll = (data?.glance.vendorsBooked ?? 0) + (data?.glance.vendorsOpen ?? 0);
 const m = data?.glance;
 const over = m ? m.planned - m.target : 0;
 const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) * 100)).toFixed(1)}%`;
 ---
-<Planner title="Today" tab="today" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+<Planner title="Today" tab="today" countdown={false} showTitle={false} practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+  <section slot="hero" class="horizon" aria-label="Countdown">
+    <p class="horizon-n">{days}</p>
+    <p class="horizon-u">{days === 1 ? 'day' : 'days'} until {longDate}</p>
+    <p class="horizon-w">The Buttes at Reflections, Tucson</p>
+    <svg class="horizon-art" viewBox="0 0 220 84" aria-hidden="true">
+      <circle cx="142" cy="84" r="40" class="sun" />
+      <path d="M0 74 L48 58 L78 66 L120 46 L166 62 L220 52 L220 84 L0 84Z" class="ridge" />
+      <path d="M34 84V46m0 14h-8v-10m8 18h9v-12" class="saguaro" />
+    </svg>
+  </section>
   {!data ? (
     <div class="state error" role="alert">
       <p><strong>Couldn't reach the Command Center.</strong></p>
@@ -39,14 +56,14 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
   ) : (
     <>
       <section class="pl-section" aria-labelledby="next-h">
-        <h2 id="next-h">Next up <a href="/planner/tasks/">All tasks</a></h2>
+        <h2 id="next-h">{soon.length ? 'Due this month' : 'Coming up'} <a href="/planner/tasks/">All {open.length} tasks</a></h2>
         {nextUp.length === 0 ? (
           <div class="state">
-            <p>No open tasks. Everything on the Timeline is done.</p>
+            <p>Every task on the Timeline is done.</p>
             <a class="pbtn secondary" href="/planner/tasks/?show=done">See done tasks</a>
           </div>
         ) : (
-          <ul class="cards">{nextUp.map((t) => <TaskCard t={t} notes={false} />)}</ul>
+          <ul class="checklist">{nextUp.map((t) => <TaskCard t={t} notes={false} relative />)}</ul>
         )}
       </section>
 
@@ -66,56 +83,42 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
             </div>
             <p class="bar-key"><span>Line: {usd(m.target)} target</span><span>Bar end: {usd(m.ceiling)} ceiling</span></p>
             <p class="card-meta"><span>{usd(m.paid)} paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
-            <div class="card-actions"><a class="pbtn secondary" href="/planner/money/">Log payment</a></div>
+            <div class="card-actions"><a class="pbtn secondary" href="/planner/money/?pay=1">Log a payment</a></div>
           </div>
         </section>
       )}
 
-      <section class="pl-section" aria-labelledby="rsvp-h">
-        <h2 id="rsvp-h">RSVPs <a href="/planner/guests/">Guests</a></h2>
-        <ul class="stats">
-          <li><b>{data.glance.guestsConfirmed}</b><span>✓ Yes</span></li>
-          <li><b>{data.glance.guestsExpected}</b><span>Expected</span></li>
-          <li><b>{data.glance.inviteList}</b><span>On invite list</span></li>
+      <section class="pl-section" aria-labelledby="glance-h">
+        <h2 id="glance-h">At a glance</h2>
+        <ul class="tiles">
+          <li><a href="/planner/guests/"><b>{data.glance.guestsConfirmed} <small>of {data.glance.guestsExpected}</small></b><span>Guests said yes</span></a></li>
+          <li><a href="/planner/vendors/"><b>{data.glance.vendorsBooked} <small>of {vendorsAll}</small></b><span>Vendors booked</span></a></li>
         </ul>
-      </section>
-
-      <section class="pl-section" aria-labelledby="vendors-h">
-        <h2 id="vendors-h">Vendors <a href="/planner/vendors/">All vendors</a></h2>
-        <div class="card">
-          <div class="card-head">
-            <p class="card-title">{data.glance.vendorsBooked} booked</p>
-            <span class={`chip ${data.glance.vendorsOpen > 0 ? 'chip-orange' : 'chip-blue'}`}>{data.glance.vendorsOpen > 0 ? `${data.glance.vendorsOpen} not booked` : '✓ All booked'}</span>
-          </div>
-          <p class="card-meta"><span>Vendor notes and next steps arrive in Step 4.</span></p>
-          <div class="card-actions"><a class="pbtn secondary" href="/planner/vendors/">Log vendor update</a></div>
-        </div>
       </section>
     </>
   )}
-  <section class="pl-section" aria-labelledby="conn-h">
-    <h2 id="conn-h">Connection</h2>
-    <div class="card">
-      {!conn.configured ? (
-        <p class="card-meta"><span class="chip chip-gray">Not set up</span><span>The planner’s robot account isn’t set up on this link, so everything here is practice data and nothing is saved.</span></p>
-      ) : (
-        <ul class="checks">
-          <li>
-            {conn.commandCenter === 'yes'
-              ? <><span class="chip chip-blue">✓ Connected</span><span>Can open the Command Center</span></>
-              : <><span class="chip chip-orange">! Not connected</span><span>{conn.commandCenter === 'no' ? 'Share the Command Center with the robot email below as Editor.' : 'Google didn’t answer. Try again in a minute.'}</span></>}
-          </li>
-          <li>
-            {conn.guestData === 'no'
-              ? <><span class="chip chip-blue">✓ Blocked</span><span>Can’t open DN Wedding Guest Data, as intended</span></>
-              : conn.guestData === 'yes'
-                ? <><span class="chip chip-orange">! Can see guest data</span><span>Remove the robot email below from DN Wedding Guest Data’s sharing.</span></>
-                : <><span class="chip chip-gray">Unknown</span><span>Couldn’t check guest data access. Try again in a minute.</span></>}
-          </li>
-          <li class="robot"><span>Robot email:</span> <code>{conn.robot}</code></li>
-        </ul>
-      )}
-    </div>
+  <section class="conn" aria-label="Connection">
+    {!conn.configured ? (
+      <p><span class="chip chip-gray">Practice</span> The planner’s robot isn’t set up on this link, so nothing here is saved.</p>
+    ) : conn.commandCenter === 'yes' && conn.guestData === 'no' ? (
+      <p>✓ Connected to the Command Center. Guest data is blocked, as intended.</p>
+    ) : (
+      <ul class="checks">
+        <li>
+          {conn.commandCenter === 'yes'
+            ? <><span class="chip chip-blue">✓ Connected</span><span>Can open the Command Center</span></>
+            : <><span class="chip chip-orange">! Not connected</span><span>{conn.commandCenter === 'no' ? 'Share the Command Center with the robot email below as Editor.' : 'Google didn’t answer. Try again in a minute.'}</span></>}
+        </li>
+        <li>
+          {conn.guestData === 'no'
+            ? <><span class="chip chip-blue">✓ Blocked</span><span>Can’t open DN Wedding Guest Data, as intended</span></>
+            : conn.guestData === 'yes'
+              ? <><span class="chip chip-orange">! Can see guest data</span><span>Remove the robot email below from DN Wedding Guest Data’s sharing.</span></>
+              : <><span class="chip chip-gray">Unknown</span><span>Couldn’t check guest data access. Try again in a minute.</span></>}
+        </li>
+        <li class="robot"><span>Robot email:</span> <code>{conn.robot}</code></li>
+      </ul>
+    )}
   </section>
 </Planner>
 
