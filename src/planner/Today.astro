@@ -66,7 +66,7 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
             <a class="pbtn secondary" href="/planner/tasks/?show=done">See done tasks</a>
           </div>
         ) : (
-          <ul class="checklist">{nextUp.map((t) => <TaskCard t={t} notes={false} relative />)}</ul>
+          <ul class="checklist">{nextUp.map((t) => <TaskCard t={t} relative />)}</ul>
         )}
       </section>
 
