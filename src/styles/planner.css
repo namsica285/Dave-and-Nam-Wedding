@@ -30,7 +30,7 @@ body.planner{
 .pl-top .chip-gray{background:#3A4A3F;color:var(--ivory)}
 .pl-banner{margin:0;max-width:none;background:var(--pl-gray-soft);color:var(--pl-ink);font-size:.9rem;padding:.6rem 16px;border-bottom:1px solid var(--pl-line)}
 
-.pl-main{max-width:40rem;margin:0 auto;padding:16px 16px 24px;outline:none}
+.pl-main{width:100%;max-width:40rem;margin:0 auto;padding:16px 16px 24px;outline:none}
 .pl-title{font-family:var(--font-display);font-size:1.6rem;margin:4px 0 14px}
 .pl-section{margin:0 0 20px}
 .pl-section h2{font-family:var(--font-body);font-weight:700;font-size:1.05rem;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -124,7 +124,8 @@ body.planner.bare{padding-bottom:0}
 .js-msg.msg-warn{color:var(--pl-orange-ink);font-weight:600}
 
 /* Redesign (Dec 2): countdown horizon, checklist rows, category money, bottom sheet, undo bar */
-.horizon{position:relative;overflow:hidden;background:var(--night);color:var(--ivory);padding:18px 16px 16px;min-height:150px}
+.horizon{position:relative;overflow:hidden;background:var(--night);color:var(--ivory);padding:18px 0 16px;min-height:150px}
+.horizon-in{max-width:40rem;margin:0 auto;padding:0 16px;box-sizing:border-box}
 .horizon p{margin:0;max-width:none;position:relative;z-index:1}
 .horizon-n{font-family:var(--font-display);font-weight:500;font-size:4rem;line-height:1}
 .horizon-u{font-size:1rem;margin-top:6px!important;max-width:19rem!important}
@@ -133,7 +134,6 @@ body.planner.bare{padding-bottom:0}
 .horizon-art .sun{fill:var(--copper-light,#C9915F);opacity:.9}
 .horizon-art .ridge{fill:var(--plum)}
 .horizon-art .saguaro{fill:none;stroke:var(--green);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-@media (min-width:40rem){.horizon{padding-left:max(16px,calc(50% - 20rem + 16px))}}
 
 ul.checklist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .trow{display:flex;gap:10px;align-items:flex-start;background:var(--pl-card);border:1px solid var(--pl-line);border-radius:12px;padding:6px 12px 8px 6px}
@@ -177,7 +177,7 @@ ul.tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1
 .tiles b{display:block;font-size:1.5rem;line-height:1.2}
 .tiles small{font-size:.85rem;font-weight:600;color:var(--pl-muted)}
 .tiles span{font-size:.85rem;color:var(--pl-muted)}
-.conn{max-width:40rem;margin:0 auto;padding:0 16px 24px;font-size:.85rem;color:var(--pl-muted)}
+.conn{width:100%;max-width:40rem;margin:0 auto;box-sizing:border-box;padding:0 16px 24px;font-size:.85rem;color:var(--pl-muted)}
 .conn p{margin:0;max-width:none}
 
 .pbtn.wide{width:100%;margin-top:10px;min-height:48px;font-size:1rem}

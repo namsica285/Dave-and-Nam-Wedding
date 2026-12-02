@@ -38,9 +38,11 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
 ---
 <Planner title="Today" tab="today" countdown={false} showTitle={false} practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
   <section slot="hero" class="horizon" aria-label="Countdown">
-    <p class="horizon-n">{days}</p>
-    <p class="horizon-u">{days === 1 ? 'day' : 'days'} until {longDate}</p>
-    <p class="horizon-w">The Buttes at Reflections, Tucson</p>
+    <div class="horizon-in">
+      <p class="horizon-n">{days}</p>
+      <p class="horizon-u">{days === 1 ? 'day' : 'days'} until {longDate}</p>
+      <p class="horizon-w">The Buttes at Reflections, Tucson</p>
+    </div>
     <svg class="horizon-art" viewBox="0 0 220 84" aria-hidden="true">
       <circle cx="142" cy="84" r="40" class="sun" />
       <path d="M0 74 L48 58 L78 66 L120 46 L166 62 L220 52 L220 84 L0 84Z" class="ridge" />
