@@ -19,6 +19,7 @@ export async function faceIdAvailable(): Promise<boolean> {
 export async function turnOnFaceId(): Promise<void> {
   const { options: o } = await post('register-options');
   let cred: PublicKeyCredential;
+  window.dispatchEvent(new Event('pl:hold')); // the Face ID sheet isn't "leaving the app" for the Home Screen lock
   try {
     cred = (await navigator.credentials.create({
       publicKey: {
@@ -27,6 +28,7 @@ export async function turnOnFaceId(): Promise<void> {
       },
     })) as PublicKeyCredential;
   } catch (e) { throw new Error((e as Error).name === 'InvalidStateError' ? 'already-on' : 'cancelled'); }
+  finally { window.dispatchEvent(new Event('pl:release')); }
   const r = cred.response as AuthenticatorAttestationResponse;
   await post('register', {
     id: cred.id, rawId: b64(cred.rawId), type: cred.type, clientExtensionResults: cred.getClientExtensionResults(),
