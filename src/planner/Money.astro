@@ -352,7 +352,7 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
       if (!r?.ok || !j.ok) { setMsg(`! ${lerr(j.error || 'network')}`); return; }
       const text = j.practice ? 'Practice only: nothing was saved.' : current ? `✓ Saved “${v.item}” to the Budget tab.` : `✓ Added “${v.item}” to the Budget tab.`;
       try { sessionStorage.setItem('pl_budget_saved', text); } catch { /* fine */ }
-      sheet.close(); location.reload();
+      sheet.close(); (window as { plNav?: () => void }).plNav?.(); location.reload();
     });
   }
 </script>
