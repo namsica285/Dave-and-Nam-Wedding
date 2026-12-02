@@ -19,7 +19,9 @@ export const emailConfigured = () => !!process.env.RESEND_API_KEY;
 const SITE = 'https://daveandnam.com';
 export const MAX_FILES = 3, MAX_BYTES = 1_050_000;
 export const blobConfigured = () => !!process.env.BLOB_READ_WRITE_TOKEN;
-export const sign = (pathname: string) => createHmac('sha256', process.env.BLOB_READ_WRITE_TOKEN || 'x').update(pathname).digest('hex').slice(0, 40);
+// Links are signed with their own secret (CONTACT_LINK_SECRET), so the storage password can be changed without
+// breaking saved links. Falls back to the old key only until that secret is set in Vercel.
+export const sign = (pathname: string) => createHmac('sha256', process.env.CONTACT_LINK_SECRET || process.env.BLOB_READ_WRITE_TOKEN || 'x').update(pathname).digest('hex').slice(0, 40);
 const KINDS: [string, string, number[]][] = [['jpg', 'image/jpeg', [0xff, 0xd8, 0xff]], ['png', 'image/png', [0x89, 0x50, 0x4e, 0x47]], ['gif', 'image/gif', [0x47, 0x49, 0x46, 0x38]], ['webp', 'image/webp', [0x52, 0x49, 0x46, 0x46]]];
 function sniff(buf: Buffer) { return KINDS.find(([, , sig]) => sig.every((b, i) => buf[i] === b)); }
 

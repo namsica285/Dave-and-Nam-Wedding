@@ -15,6 +15,7 @@ const S = {
     e_files: 'Please choose up to 3 images (PNG, JPG, WebP or GIF).', e_image: 'We couldn’t read that image. Please try a PNG or JPG.',
     thanks: 'Thank you. Your message is on its way to us, and we will write back soon.', again: 'Send another message',
     practice: 'Practice mode: nothing is being sent yet.',
+    privacy: 'We keep your message only to answer you. Only Dave and Nam can see it, and we delete it after the wedding.',
     e_name: 'Please tell us your name.', e_email: 'That email doesn’t look right. Please check it.', e_message: 'Please write a short message.',
     e_many: 'You have sent several messages already. Please try again in an hour.', e_server: 'Something went wrong on our end. Please try again in a moment.',
   },
@@ -25,6 +26,7 @@ const S = {
     e_files: 'Xin chọn tối đa 3 ảnh (PNG, JPG, WebP hoặc GIF).', e_image: 'Chúng tôi không đọc được ảnh này. Xin thử ảnh PNG hoặc JPG.',
     thanks: 'Cảm ơn quý vị. Lời nhắn đang trên đường đến với chúng tôi, và chúng tôi sẽ sớm hồi đáp.', again: 'Gửi thêm lời nhắn',
     practice: 'Chế độ thử nghiệm: chưa có gì được gửi đi.',
+    privacy: 'Chúng tôi chỉ dùng lời nhắn để trả lời quý vị. Chỉ Nam và Dave xem được, và chúng tôi sẽ xoá sau ngày cưới.',
     e_name: 'Xin cho chúng tôi biết họ tên của quý vị.', e_email: 'Email này chưa đúng. Xin kiểm tra lại.', e_message: 'Xin viết một lời nhắn ngắn.',
     e_many: 'Quý vị đã gửi nhiều lời nhắn. Xin thử lại sau một giờ.', e_server: 'Đã có trục trặc ở phía chúng tôi. Xin thử lại sau giây lát.',
   },
@@ -69,6 +71,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
         <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
         <button class="btn" type="submit" id="send">{S.send}</button>
         <p class="err" id="err" role="alert"></p>
+        <p class="hint privacy">{S.privacy}</p>
       </form>
 
       <div id="done" class="card done" hidden tabindex="-1" aria-live="polite">
