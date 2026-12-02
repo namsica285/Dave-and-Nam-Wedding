@@ -25,7 +25,7 @@ const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
 /** Made-up tasks and numbers for reviewing the design. Not the real wedding plan. */
 function practice(): Plan {
   const t = (row: number, phase: string, task: string, due: number, owner: string, status: string): Task => ({ row, phase, task, due: inDays(due), owner, status, notes: '' });
-  const b = (row: number, category: string, item: string, planned: number, paid: number, status: string): BudgetLine => ({ row, category, item, planned, paid, status, notes: '' });
+  const b = (row: number, category: string, item: string, planned: number, paid: number, status: string): BudgetLine => ({ row, category, item, planned, paid, status, notes: '', estimate: planned, quote: 0, due: null, locked: { estimate: row === 3, quote: false } });
   return {
     practice: true,
     updatedAt: new Date().toISOString(),

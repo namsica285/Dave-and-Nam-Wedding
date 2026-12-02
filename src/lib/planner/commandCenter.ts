@@ -14,7 +14,12 @@ export const BUDGET_STATUSES = ['Estimate', 'Quoted', 'Booked', 'Paid in full'] 
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export type Task = { row: number; phase: string; task: string; due: string | null; owner: string; status: string; notes: string };
-export type BudgetLine = { row: number; category: string; item: string; planned: number; paid: number; status: string; notes: string };
+export type BudgetLine = {
+  row: number; category: string; item: string; planned: number; paid: number; status: string; notes: string;
+  estimate: number; quote: number; due: string | null;
+  /** Cells that hold a formula in the sheet (worked out from the guest count or date), so the planner won't change them. */
+  locked: { estimate: boolean; quote: boolean };
+};
 export type Glance = {
   weddingDate: string | null; target: number; ceiling: number; planned: number; paid: number;
   guestsExpected: number; guestsConfirmed: number; inviteList: number; vendorsBooked: number; vendorsOpen: number;
@@ -69,11 +74,17 @@ function toTasks(rows: unknown[][]): Task[] {
     .map((r, i) => ({ row: i + 2, phase: str(r[c.Phase]), task: str(r[c.Task]), due: serialToIso(r[c.Due]), owner: str(r[c.Owner]), status: str(r[c.Status]) || 'To do', notes: str(r[c.Notes]) }))
     .filter((t) => t.task);
 }
-function toBudget(rows: unknown[][]): BudgetLine[] {
+const BUDGET_EDIT_COLS = ['Category', 'Item', 'Estimate ($)', 'Quote ($)', 'Planned ($)', 'Paid ($)', 'Status', 'Due', 'Notes'];
+function toBudget(rows: unknown[][], formulas: unknown[][] = []): BudgetLine[] {
   const [header = [], ...body] = rows;
-  const c = headerIndex(header, BUDGET_COLS);
+  const c = headerIndex(header, BUDGET_EDIT_COLS);
+  const isF = (i: number, col: string) => String(formulas[i + 1]?.[c[col]] ?? '').startsWith('=');
   return body
-    .map((r, i) => ({ row: i + 2, category: str(r[c.Category]), item: str(r[c.Item]), planned: num(r[c['Planned ($)']]), paid: num(r[c['Paid ($)']]), status: str(r[c.Status]), notes: str(r[c.Notes]) }))
+    .map((r, i) => ({
+      row: i + 2, category: str(r[c.Category]), item: str(r[c.Item]), planned: num(r[c['Planned ($)']]), paid: num(r[c['Paid ($)']]),
+      status: str(r[c.Status]), notes: str(r[c.Notes]), estimate: num(r[c['Estimate ($)']]), quote: num(r[c['Quote ($)']]), due: serialToIso(r[c.Due]),
+      locked: { estimate: isF(i, 'Estimate ($)'), quote: isF(i, 'Quote ($)') },
+    }))
     .filter((b) => b.item);
 }
 /** The Dashboard's labelled numbers: a label in one cell, its value in the next cell to the right. */
@@ -91,8 +102,11 @@ function toGlance(rows: unknown[][]): Glance {
 }
 
 export async function readAll(): Promise<{ tasks: Task[]; budget: BudgetLine[]; glance: Glance }> {
-  const [t, b, d] = await getRanges([`${q(TL)}!A1:Z500`, `${q(BG)}!A1:Z500`, `${q(DB)}!A1:H40`]);
-  return { tasks: toTasks(t), budget: toBudget(b), glance: toGlance(d) };
+  const [[t, b, d], [bf]] = await Promise.all([
+    getRanges([`${q(TL)}!A1:Z500`, `${q(BG)}!A1:Z500`, `${q(DB)}!A1:H40`]),
+    getRanges([`${q(BG)}!A1:Z500`], 'FORMULA'),
+  ]);
+  return { tasks: toTasks(t), budget: toBudget(b, bf), glance: toGlance(d) };
 }
 
 /** Re-reads one row (values and formulas) and checks it is still the one the person tapped. */
@@ -260,4 +274,96 @@ export async function setVendorText(row: number, name: string, field: 'quote' | 
   const notes = prependNote(str(vals[c.Notes]), who, old ? `${label} changed. It was: ${old}` : `${label} added.`);
   await write(VD, [{ col: c[col], row, value: plain(v) }, { col: c.Notes, row, value: plain(notes) }]);
   return { notes };
+}
+
+// ---------- Budget lines: edit and add (Dec 2) ----------
+// Edit: Category, Item, Estimate, Quote, Status and Due. Planned is a formula in the sheet (the Quote if there is one,
+// otherwise the Estimate) and is never written. A cell that holds a formula (like an estimate worked out from the guest
+// count) is never overwritten. Every edit adds a dated note with the old values, so nothing is lost.
+// Add: fills the first empty row (no Category and no Item) above row 500, which the Dashboard totals cover.
+export type BudgetEdit = { category?: string; item?: string; estimate?: number; quote?: number; status?: string; due?: string | null };
+const FIELD: Record<keyof BudgetEdit, { col: string; label: string }> = {
+  category: { col: 'Category', label: 'Category' }, item: { col: 'Item', label: 'Item' },
+  estimate: { col: 'Estimate ($)', label: 'Estimate' }, quote: { col: 'Quote ($)', label: 'Quote' },
+  status: { col: 'Status', label: 'Status' }, due: { col: 'Due', label: 'Due' },
+};
+export class DuplicateError extends Error {}
+export class FullError extends Error {}
+const money0 = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: n % 1 ? 2 : 0 });
+const isoOk = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const fmtDue = (iso: string | null) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'blank');
+const shown = (k: keyof BudgetEdit, v: unknown) =>
+  k === 'estimate' || k === 'quote' ? (typeof v === 'number' && v ? money0(v) : 'blank') : k === 'due' ? fmtDue((v as string) || null) : str(v) || 'blank';
+/** Google stores dates as serial days; USER_ENTERED turns "2027-03-01" into a real date cell. */
+const cellFor = (k: keyof BudgetEdit, v: unknown): string | number =>
+  k === 'estimate' || k === 'quote' ? (Number(v) || 0) : k === 'due' ? ((v as string) || '') : plain(str(v));
+
+async function budgetItems(): Promise<string[]> {
+  const [rows] = await getRanges([`${q(BG)}!A1:Z500`]);
+  const c = headerIndex(rows[0] || [], ['Item']);
+  return rows.slice(1).map((r) => str(r[c.Item]).toLowerCase()).filter(Boolean);
+}
+
+export async function updateBudgetLine(row: number, item: string, who: string, edit: BudgetEdit, note = ''): Promise<{ changed: string[] }> {
+  if (edit.status && !BUDGET_STATUSES.includes(edit.status as any)) throw new NotWritableError('status');
+  if (edit.due != null && edit.due !== '' && !isoOk(edit.due)) throw new NotWritableError('due');
+  for (const k of ['estimate', 'quote'] as const) if (edit[k] != null && !(Number(edit[k]) >= 0 && Number(edit[k]) < 10_000_000)) throw new NotWritableError(k);
+  if (edit.item != null && !str(edit.item)) throw new NotWritableError('item');
+  const { c, vals, isFormula } = await freshRow(BG, BUDGET_EDIT_COLS, row, 'Item', item);
+  const before: Record<string, unknown> = {
+    category: str(vals[c.Category]), item: str(vals[c.Item]), estimate: num(vals[c['Estimate ($)']]), quote: num(vals[c['Quote ($)']]),
+    status: str(vals[c.Status]), due: serialToIso(vals[c.Due]),
+  };
+  if (edit.item != null && str(edit.item).toLowerCase() !== item.trim().toLowerCase() && (await budgetItems()).includes(str(edit.item).toLowerCase())) throw new DuplicateError('item');
+  const cells: { col: number; row: number; value: string | number }[] = [];
+  const changed: string[] = [];
+  for (const k of Object.keys(FIELD) as (keyof BudgetEdit)[]) {
+    if (edit[k] === undefined) continue;
+    const next = k === 'estimate' || k === 'quote' ? Number(edit[k]) || 0 : k === 'due' ? (edit.due || null) : str(edit[k]);
+    if (shown(k, next) === shown(k, before[k])) continue;
+    if (isFormula(FIELD[k].col)) throw new NotWritableError(`${FIELD[k].col} is a formula`);
+    cells.push({ col: c[FIELD[k].col], row, value: cellFor(k, next) });
+    changed.push(`${FIELD[k].label} ${shown(k, before[k])} to ${shown(k, next)}`);
+  }
+  if (!changed.length && !note.trim()) return { changed };
+  if (isFormula('Notes')) throw new NotWritableError('Notes is a formula');
+  const text = [changed.length ? `changed ${changed.join('; ')}` : '', note.trim()].filter(Boolean).join('. ');
+  cells.push({ col: c.Notes, row, value: plain(appendNote(str(vals[c.Notes]), who, text)) });
+  await write(BG, cells);
+  return { changed };
+}
+
+export async function addBudgetLine(who: string, line: Required<Pick<BudgetEdit, 'category' | 'item'>> & BudgetEdit & { note?: string }): Promise<{ row: number }> {
+  const category = str(line.category); const item = str(line.item);
+  if (!category || !item || item.length > 300 || category.length > 60) throw new NotWritableError('text');
+  if (line.status && !BUDGET_STATUSES.includes(line.status as any)) throw new NotWritableError('status');
+  if (line.due && !isoOk(line.due)) throw new NotWritableError('due');
+  const [[rows], [forms]] = await Promise.all([getRanges([`${q(BG)}!A1:Z500`]), getRanges([`${q(BG)}!A1:Z500`], 'FORMULA')]);
+  const c = headerIndex(rows[0] || [], BUDGET_EDIT_COLS);
+  if (rows.slice(1).some((r) => str(r[c.Item]).toLowerCase() === item.toLowerCase())) throw new DuplicateError('item');
+  let row = 0;
+  for (let r = 2; r <= 500; r++) {
+    const v = rows[r - 1] || []; const f = forms[r - 1] || [];
+    const blank = !str(v[c.Category]) && !str(v[c.Item]) && !String(f[c.Category] ?? '').startsWith('=') && !String(f[c.Item] ?? '').startsWith('=');
+    if (blank) { row = r; break; }
+  }
+  if (!row) throw new FullError('no empty row above 500');
+  const plannedF = String(forms[row - 1]?.[c['Planned ($)']] ?? '');
+  const cells: { col: number; row: number; value: string | number }[] = [
+    { col: c.Category, row, value: plain(category) }, { col: c.Item, row, value: plain(item) },
+    { col: c['Estimate ($)'], row, value: Number(line.estimate) || 0 }, { col: c['Quote ($)'], row, value: Number(line.quote) || 0 },
+    { col: c['Paid ($)'], row, value: 0 }, { col: c.Status, row, value: line.status || 'Estimate' },
+    { col: c.Notes, row, value: plain(appendNote('', who, `added from the planner${line.note?.trim() ? `. ${line.note.trim()}` : ''}`)) },
+  ];
+  if (line.due) cells.push({ col: c.Due, row, value: line.due });
+  // Planned is normally already a formula in every row. If this row has none, add the same one the other rows use.
+  if (!plannedF.startsWith('=')) {
+    const L = (k: string) => colLetter(c[k]);
+    cells.push({ col: c['Planned ($)'], row, value: `=IF(LEN(${L('Item')}${row}),IF(${L('Quote ($)')}${row}>0,${L('Quote ($)')}${row},${L('Estimate ($)')}${row}),"")` });
+  }
+  // Last check that nobody filled this row in the meantime.
+  const [[again = []]] = await getRanges([`${q(BG)}!${row}:${row}`]);
+  if (str(again[c.Category]) || str(again[c.Item])) throw new StaleRowError('row taken');
+  await write(BG, cells);
+  return { row };
 }
