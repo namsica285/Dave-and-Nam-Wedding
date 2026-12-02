@@ -5,7 +5,7 @@ import Planner from '../layouts/Planner.astro';
 import TaskCard from './TaskCard.astro';
 import { loadPlan, byDue, daysUntil, WEDDING_DATE, type Plan } from '../lib/planner/data';
 import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
-import { checkConnection, type Connection } from '../lib/planner/sheets';
+import { checkConnection, robotConfigured, type Connection } from '../lib/planner/sheets';
 
 export const prerender = false;
 
@@ -31,6 +31,7 @@ const nextUp = soon.length ? soon.slice(0, 6) : open.slice(0, 3);
 const weddingIso = data?.glance.weddingDate || WEDDING_DATE;
 const days = daysUntil(weddingIso);
 const longDate = new Date(weddingIso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const offerFaceId = g.kind === 'user' && robotConfigured();
 const vendorsAll = (data?.glance.vendorsBooked ?? 0) + (data?.glance.vendorsOpen ?? 0);
 const m = data?.glance;
 const over = m ? m.planned - m.target : 0;
@@ -99,6 +100,18 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
       </section>
     </>
   )}
+  {offerFaceId && (
+    <section class="fid js-fid" aria-labelledby="fid-h" hidden>
+      <div class="card">
+        <h2 id="fid-h" class="card-title">Sign in faster with Face ID</h2>
+        <p class="card-meta js-fid-text">Next time, open the planner with Face ID instead of Google. Your face never leaves this phone.</p>
+        <div class="card-actions">
+          <button type="button" class="pbtn js-fid-on">Turn on Face ID</button>
+          <button type="button" class="pbtn secondary js-fid-later">Not now</button>
+        </div>
+      </div>
+    </section>
+  )}
   <section class="conn" aria-label="Connection">
     {!conn.configured ? (
       <p><span class="chip chip-gray">Practice</span> The planner’s robot isn’t set up on this link, so nothing here is saved.</p>
@@ -124,3 +137,32 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
   </section>
 </Planner>
 
+
+<script>
+  import { faceIdAvailable, turnOnFaceId } from './passkeyClient';
+  // Offer Face ID once per phone. "Not now" hides the offer on this phone; it never nags again.
+  const box = document.querySelector<HTMLElement>('.js-fid');
+  const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} } };
+  if (box && !store.get('pl_fid')) {
+    faceIdAvailable().then((ok) => { if (ok) box.hidden = false; });
+    const on = box.querySelector<HTMLButtonElement>('.js-fid-on')!;
+    const later = box.querySelector<HTMLButtonElement>('.js-fid-later')!;
+    const text = box.querySelector<HTMLElement>('.js-fid-text')!;
+    later.addEventListener('click', () => { store.set('pl_fid', 'later'); box.hidden = true; });
+    on.addEventListener('click', async () => {
+      on.setAttribute('aria-busy', 'true'); on.disabled = true; on.textContent = 'Waiting for Face ID…';
+      try {
+        await turnOnFaceId();
+        store.set('pl_fid', 'on');
+        text.textContent = '✓ Face ID is on for this phone. Next time, tap Sign in with Face ID.';
+        on.hidden = true; later.textContent = 'Done';
+        later.onclick = () => { box.hidden = true; };
+      } catch (e) {
+        const code = (e as Error).message;
+        if (code === 'already-on') { store.set('pl_fid', 'on'); text.textContent = '✓ Face ID is already on for this phone.'; on.hidden = true; later.textContent = 'Done'; return; }
+        text.textContent = code === 'cancelled' ? '! Face ID was cancelled. Nothing changed. Try again when you’re ready.' : '! Couldn’t turn on Face ID. Nothing changed. Try again in a minute.';
+        on.textContent = 'Turn on Face ID';
+      } finally { on.removeAttribute('aria-busy'); on.disabled = false; }
+    });
+  }
+</script>

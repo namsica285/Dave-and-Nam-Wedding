@@ -2,6 +2,7 @@
 // Sign-in screen. Only emails on PLANNER_ALLOWED_EMAILS get past it.
 import Planner from '../layouts/Planner.astro';
 import { authConfigured } from '../lib/planner/auth';
+import { robotConfigured } from '../lib/planner/sheets';
 import { gate, notFound, PRIVATE_HEADERS } from '../lib/planner/access';
 
 export const prerender = false;
@@ -20,14 +21,19 @@ const MESSAGES: Record<string, { text: string; tone: 'info' | 'warn' }> = {
 };
 const msg = MESSAGES[Astro.url.searchParams.get('e') || ''];
 const ready = authConfigured();
+const faceId = ready && robotConfigured();
 ---
 <Planner title="Sign in" tab="today" bare practice={false}>
   {msg && <p class={`state-line ${msg.tone}`} role={msg.tone === 'warn' ? 'alert' : 'status'}>{msg.tone === 'warn' ? '! ' : ''}{msg.text}</p>}
   {ready ? (
     <div class="card signin">
       <p class="card-title">Only Dave and Nam can open the planner.</p>
-      <p class="card-meta">Sign in with the Google account on the planner’s list. You stay signed in on this phone for 30 days.</p>
-      <div class="card-actions"><a class="pbtn" href="/api/planner/auth/start/">Sign in with Google</a></div>
+      <p class="card-meta">Use Face ID if you turned it on for this phone, or the Google account on the planner’s list. You stay signed in for 30 days.</p>
+      <div class="card-actions signin-actions">
+        {faceId && <button type="button" class="pbtn js-faceid" hidden>Sign in with Face ID</button>}
+        <a class="pbtn js-google" href="/api/planner/auth/start/">Sign in with Google</a>
+      </div>
+      <p class="tmsg js-fid-msg" role="alert" hidden></p>
     </div>
   ) : (
     <div class="state">
@@ -37,3 +43,34 @@ const ready = authConfigured();
     </div>
   )}
 </Planner>
+
+<script>
+  import { faceIdAvailable, signInWithFaceId } from './passkeyClient';
+  const btn = document.querySelector<HTMLButtonElement>('.js-faceid');
+  const google = document.querySelector<HTMLElement>('.js-google');
+  const msg = document.querySelector<HTMLElement>('.js-fid-msg');
+  const MSG: Record<string, string> = {
+    'unknown-key': 'Face ID isn’t turned on for the planner on this phone yet. Sign in with Google once, then tap Turn on Face ID on Today.',
+    'not-allowed': 'That Face ID belongs to an email that’s no longer on the planner’s list. Sign in with Google.',
+    cancelled: 'Face ID was cancelled. Nothing changed. Try again, or sign in with Google.',
+  };
+  if (btn && google) {
+    faceIdAvailable().then((ok) => {
+      if (!ok) return;
+      btn.hidden = false;
+      google.classList.add('secondary'); // Face ID becomes the main way in; Google stays as the backup
+    });
+    btn.addEventListener('click', async () => {
+      btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Checking Face ID…';
+      try {
+        await signInWithFaceId();
+        btn.textContent = '✓ Signed in';
+        location.href = '/planner/';
+      } catch (e) {
+        const code = (e as Error).message;
+        if (msg) { msg.hidden = false; msg.textContent = `! ${MSG[code] ?? 'Face ID sign-in didn’t work. Nothing changed. Try again, or sign in with Google.'}`; }
+        btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'Sign in with Face ID';
+      }
+    });
+  }
+</script>

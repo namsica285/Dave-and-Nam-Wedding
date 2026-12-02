@@ -88,9 +88,28 @@ export async function finish(url: URL, cookies: AstroCookies): Promise<FinishRes
   const email = String(claims.email || '').toLowerCase();
   if (!isAllowed(email)) return { ok: false, reason: 'not-allowed', email };
 
-  const body = b64url(JSON.stringify({ e: email, x: Date.now() + SESSION_DAYS * 86_400_000 }));
-  cookies.set(SESSION, `${body}.${hmac(body)}`, cookieOpts(url, SESSION_DAYS * 86_400));
+  startSession(url, cookies, email);
   return { ok: true, email };
+}
+
+/** Signs this browser in as `email` for SESSION_DAYS. Callers must have proven who it is (Google or Face ID). */
+export function startSession(url: URL, cookies: AstroCookies, email: string) {
+  const body = b64url(JSON.stringify({ e: email.toLowerCase(), x: Date.now() + SESSION_DAYS * 86_400_000 }));
+  cookies.set(SESSION, `${body}.${hmac(body)}`, cookieOpts(url, SESSION_DAYS * 86_400));
+}
+export const emailAllowed = (email: string) => isAllowed(email);
+
+/** A short-lived signed cookie holding one value (used for the Face ID challenge). */
+export function setSigned(url: URL, cookies: AstroCookies, name: string, value: unknown, seconds: number) {
+  const body = b64url(JSON.stringify({ v: value, x: Date.now() + seconds * 1000 }));
+  cookies.set(name, `${body}.${hmac(body)}`, cookieOpts(url, seconds));
+}
+export function takeSigned<T>(cookies: AstroCookies, name: string): T | null {
+  const raw = cookies.get(name)?.value || '';
+  cookies.delete(name, { path: '/' });
+  const [body, sig] = raw.split('.');
+  if (!body || !sig || !same(sig, hmac(body))) return null;
+  try { const { v, x } = JSON.parse(Buffer.from(body, 'base64url').toString()); return x > Date.now() ? (v as T) : null; } catch { return null; }
 }
 
 export function signOut(url: URL, cookies: AstroCookies) {

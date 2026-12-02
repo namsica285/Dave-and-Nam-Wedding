@@ -177,7 +177,7 @@ ul.tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1
 .tiles b{display:block;font-size:1.5rem;line-height:1.2}
 .tiles small{font-size:.85rem;font-weight:600;color:var(--pl-muted)}
 .tiles span{font-size:.85rem;color:var(--pl-muted)}
-.conn{width:100%;max-width:40rem;margin:0 auto;box-sizing:border-box;padding:0 16px 24px;font-size:.85rem;color:var(--pl-muted)}
+.conn{margin:8px 0 0;font-size:.85rem;color:var(--pl-muted)}
 .conn p{margin:0;max-width:none}
 
 .pbtn.wide{width:100%;margin-top:10px;min-height:48px;font-size:1rem}
@@ -214,3 +214,6 @@ dialog.sheet::backdrop{background:rgba(36,52,42,.5)}
 .pl-toast button:focus-visible{outline:3px solid var(--pl-orange);outline-offset:-3px;border-radius:8px}
 body.planner [hidden]{display:none!important}
 .month-h .h-count{font-family:var(--font-body)}
+.fid{margin:0 0 16px}
+.fid h2.card-title{font-family:var(--font-body);font-size:1rem;margin:0 0 4px}
+.signin-actions .pbtn{flex:1 1 100%}
