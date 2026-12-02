@@ -5,13 +5,13 @@ import '../styles/global.css';
 import '../styles/planner.css';
 import { daysUntil, WEDDING_DATE } from '../lib/planner/data';
 
-interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string; user?: string; bare?: boolean; countdown?: boolean; showTitle?: boolean }
+interface Props { title: string; tab: 'today' | 'tasks' | 'budget' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string; user?: string; bare?: boolean; countdown?: boolean; showTitle?: boolean }
 const { title, tab, practice = true, updatedAt, user, bare = false, countdown = true, showTitle = true } = Astro.props;
 const days = daysUntil(WEDDING_DATE);
 const tabs = [
   { id: 'today', label: 'Today', href: '/planner/', icon: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
   { id: 'tasks', label: 'Tasks', href: '/planner/tasks/', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2' },
-  { id: 'money', label: 'Money', href: '/planner/money/', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 7v10M18 7v10' },
+  { id: 'budget', label: 'Budget', href: '/planner/budget/', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 7v10M18 7v10' },
   { id: 'guests', label: 'Guests', href: '/planner/guests/', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.5 3 5.2' },
   { id: 'vendors', label: 'Vendors', href: '/planner/vendors/', icon: 'M4 9h16l-1-4H5zM5 9v11h14V9M9 20v-6h6v6' },
 ];

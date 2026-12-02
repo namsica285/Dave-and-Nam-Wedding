@@ -60,11 +60,9 @@ ul.cards{list-style:none;margin:0;padding:0}
 .pbtn:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px}
 .pbtn:active{transform:scale(.98)}
 
-/* money bar */
-.bar{position:relative;height:16px;border-radius:8px;background:var(--pl-gray-soft);margin:12px 0 12px}
-.bar-fill{position:absolute;inset:0 auto 0 0;border-radius:8px}
-.bar-fill.over{background:repeating-linear-gradient(45deg,var(--pl-orange) 0 6px,#D97A26 6px 12px)}
-.bar-fill.under{background:var(--pl-blue)}
+/* budget bar: copper, like the foil line on the invitations. Meaning is carried by the text labels and chips, not the color */
+.bar{position:relative;height:14px;border-radius:7px;background:var(--pl-gray-soft);box-shadow:inset 0 0 0 1px var(--pl-line);margin:12px 0 12px}
+.bar-fill{position:absolute;inset:0 auto 0 0;border-radius:7px;background:linear-gradient(180deg,#A67B64,var(--copper) 55%,var(--copper-deep))}
 .bar-mark{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--pl-ink)}
 .bar-key{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--pl-muted);margin:-4px 0 8px!important}
 .card.is-done .is-quiet{color:var(--pl-muted);font-weight:400}
@@ -192,7 +190,7 @@ ul.cats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .cat-v{font-size:.88rem;color:var(--pl-muted);text-align:right}
 .cat-v strong{color:var(--pl-ink)}
 .mini{grid-column:1/-1;height:6px;border-radius:3px;background:var(--pl-gray-soft);overflow:hidden}
-.mini i{display:block;height:100%;background:var(--pl-blue);border-radius:3px}
+.mini i{display:block;height:100%;background:var(--copper);border-radius:3px}
 ul.lines{list-style:none;margin:0;padding:0 12px 6px;border-top:1px solid var(--pl-line)}
 .line{padding:10px 0;border-bottom:1px solid var(--pl-gray-soft)}
 .line:last-child{border-bottom:0}
