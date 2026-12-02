@@ -1,20 +1,11 @@
 // Data for the private planner (daveandnam.com/planner/).
-// Step 1: practice data only. Nothing here reads or writes any Google Sheet yet.
-// Step 3 swaps `loadToday()` for real reads from the Command Center, through the planner's OWN robot account,
-// which is shared on the Command Center only (never on the Guest Data sheet).
+// With the planner robot set up, everything comes from the Command Center (see commandCenter.ts).
+// Without it (a preview with no settings, or local runs), the screens show made-up practice data and save nothing.
+import { readAll, type Task, type BudgetLine, type Glance } from './commandCenter';
+import { robotConfigured } from './sheets';
 
-export type Owner = 'Nam' | 'Dave' | 'Both' | "Dave's parents";
-export type TaskStatus = 'To do' | 'In progress' | 'Waiting' | 'Done';
-export type Task = { id: string; task: string; due: string; owner: Owner; status: TaskStatus };
-export type Today = {
-  practice: boolean;
-  updatedAt: string; // ISO time the data was read
-  weddingDate: string; // YYYY-MM-DD
-  tasks: Task[]; // open tasks only, sorted by due date
-  money: { planned: number; paid: number; target: number; ceiling: number };
-  guests: { expected: number; yes: number; no: number; waiting: number };
-  vendors: { booked: number; open: number; next?: { name: string; step: string; date?: string } };
-};
+export type { Task, BudgetLine, Glance };
+export type Plan = { practice: boolean; updatedAt: string; tasks: Task[]; budget: BudgetLine[]; glance: Glance };
 
 export const WEDDING_DATE = '2028-02-18';
 
@@ -26,37 +17,59 @@ export function daysUntil(isoDate: string, now = new Date()): number {
   return Math.round((Date.UTC(y, m - 1, d) - today) / 86_400_000);
 }
 
-/** A practice date `n` days from today, so the practice list always has something overdue and something soon. */
-function inDays(n: number): string {
-  const d = new Date(Date.now() + n * 86_400_000);
-  return d.toISOString().slice(0, 10);
-}
+/** "Nam" or "Dave", from the signed-in email. Used for "Mine" and for the name on notes. */
+export const whoIs = (email?: string) => (email && /dave|david/i.test(email) ? 'Dave' : 'Nam');
+
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Made-up tasks and numbers for reviewing the design. Not the real wedding plan. */
-function practiceToday(): Today {
+function practice(): Plan {
+  const t = (row: number, phase: string, task: string, due: number, owner: string, status: string): Task => ({ row, phase, task, due: inDays(due), owner, status, notes: '' });
+  const b = (row: number, category: string, item: string, planned: number, paid: number, status: string): BudgetLine => ({ row, category, item, planned, paid, status, notes: '' });
   return {
     practice: true,
     updatedAt: new Date().toISOString(),
-    weddingDate: WEDDING_DATE,
     tasks: [
-      { id: 'p1', task: 'Send the venue a list of family favorite dishes', due: inDays(-2), owner: 'Nam', status: 'In progress' },
-      { id: 'p2', task: 'Agree guest count and kids policy with family', due: inDays(5), owner: 'Both', status: 'To do' },
-      { id: 'p3', task: 'Ask the photographer for a sample full-day gallery', due: inDays(9), owner: 'Dave', status: 'Waiting' },
-      { id: 'p4', task: 'Book visitor visa interview dates', due: inDays(13), owner: 'Nam', status: 'To do' },
-      { id: 'p5', task: 'Pick three dates for the venue tour', due: inDays(40), owner: 'Both', status: 'To do' },
+      t(2, 'Foundation', 'Send the venue a list of family favorite dishes', -2, 'Nam', 'In progress'),
+      t(3, 'Foundation', 'Agree guest count and kids policy with family', 5, 'Both', 'To do'),
+      t(4, 'Venue and vendors', 'Ask the photographer for a sample full-day gallery', 9, 'Dave', 'To do'),
+      t(5, 'Guests and travel', 'Book visitor visa interview dates', 13, 'Nam', 'To do'),
+      t(6, 'Venue and vendors', 'Pick three dates for the venue tour', 40, 'Both', 'To do'),
+      t(7, 'Foundation', 'Practice task that is already done', -10, 'Both', 'Done'),
     ],
-    money: { planned: 38_800, paid: 1_000, target: 35_000, ceiling: 45_000 },
-    guests: { expected: 145, yes: 0, no: 0, waiting: 0 },
-    vendors: { booked: 5, open: 7, next: { name: 'Practice Venue', step: 'Waiting on a reply about the price change', date: inDays(3) } },
+    budget: [
+      b(2, 'Venue', 'Practice venue package', 18_850, 1_000, 'Booked'),
+      b(3, 'Food and drink', 'Practice open bar', 2_500, 0, 'Estimate'),
+      b(4, 'Photo and video', 'Practice photographer travel', 5_000, 0, 'Estimate'),
+      b(5, 'Travel', 'Practice family flights', 5_500, 0, 'Estimate'),
+      b(6, 'Buffer', 'Practice contingency', 6_950, 0, 'Estimate'),
+    ],
+    glance: {
+      weddingDate: WEDDING_DATE, target: 35_000, ceiling: 45_000, planned: 38_800, paid: 1_000,
+      guestsExpected: 145, guestsConfirmed: 0, inviteList: 178, vendorsBooked: 5, vendorsOpen: 7,
+    },
   };
 }
 
 export class PlannerDataError extends Error {}
 
-/** Everything the Today screen needs. Throws PlannerDataError if the Sheet can't be read. */
-export async function loadToday(opts: { simulate?: 'empty' | 'error' } = {}): Promise<Today> {
+/** Everything the planner screens need. Throws PlannerDataError if the Command Center can't be read. */
+export async function loadPlan(opts: { simulate?: 'empty' | 'error' } = {}): Promise<Plan> {
   if (opts.simulate === 'error') throw new PlannerDataError('simulated');
-  const t = practiceToday();
-  if (opts.simulate === 'empty') t.tasks = [];
-  return t;
+  let plan: Plan;
+  if (!robotConfigured()) plan = practice();
+  else {
+    try {
+      plan = { practice: false, updatedAt: new Date().toISOString(), ...(await readAll()) };
+    } catch (e) {
+      throw new PlannerDataError((e as Error).message);
+    }
+  }
+  if (opts.simulate === 'empty') { plan.tasks = []; plan.budget = []; }
+  return plan;
+}
+
+/** Open tasks first by due date (no date last); done tasks keep their order at the end. */
+export function byDue(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.row - b.row);
 }

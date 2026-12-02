@@ -39,6 +39,8 @@ const planner = {
     'astro:config:setup': ({ injectRoute }) => {
       injectRoute({ pattern: '/planner', entrypoint: './src/planner/Today.astro', prerender: false });
       injectRoute({ pattern: '/planner/sign-in', entrypoint: './src/planner/SignIn.astro', prerender: false });
+      injectRoute({ pattern: '/planner/tasks', entrypoint: './src/planner/Tasks.astro', prerender: false });
+      injectRoute({ pattern: '/planner/money', entrypoint: './src/planner/Money.astro', prerender: false });
       injectRoute({ pattern: '/planner/[tab]', entrypoint: './src/planner/Screen.astro', prerender: false });
     },
   },
