@@ -3,7 +3,9 @@
 // that lives in Vercel's private settings, never in the repo.
 import { createSign } from 'node:crypto';
 
-export const SHEET_ID = process.env.RSVP_SHEET_ID || '1qj194QQtXA8ZMIRQdeVqFmrqWU-j2gzZnpnuFQyiuzM';
+// The "Nam & Dave Wedding Guest Data" file: guest tabs only. Budget and planning live in a separate file the
+// website cannot open (split on 2026-12-02 so the website's login only reaches what it needs).
+export const SHEET_ID = process.env.RSVP_SHEET_ID || '1Ryd8_P2bLCbM6ZpC_5bNGvEzbaYS_1TeZMEcR15Gyxg';
 
 type Creds = { client_email: string; private_key: string };
 function creds(): Creds | null {

@@ -23,12 +23,15 @@ async function find(code: string): Promise<Found | null> {
   if (!row) return null;
   const people = parseInt(row[1] || '0', 10);
   const responses = await getRange("'Form responses'!A2:J");
-  const latest = [...responses].reverse().find((r) => (r[1] || '').trim() === hid) || null;
+  const mine = responses.filter((r) => (r[1] || '').trim() === hid);
+  const latest = mine[mine.length - 1] || null;
+  // Each reply row holds only what the guest typed that time, so email and note come from the newest row that has one.
+  const lastFilled = (col: number) => [...mine].reverse().find((r) => (r[col] || '').trim())?.[col]?.trim() || undefined;
   const said = (latest?.[6] || '').toLowerCase();
   return {
     id: hid, name: (row[0] || '').trim(), max: Math.min(Math.max(people || 1, 1), 12), latest,
     attending: said.startsWith('y') ? 'yes' : said.startsWith('n') ? 'no' : undefined,
-    count: latest?.[7] ? parseInt(latest[7], 10) : undefined, email: latest?.[4] || undefined, notes: latest?.[9] || undefined,
+    count: latest?.[7] ? parseInt(latest[7], 10) : undefined, email: lastFilled(4), notes: lastFilled(9),
   };
 }
 
@@ -78,12 +81,11 @@ export async function submit(code: string, input: { attending?: unknown; count?:
   if (email && !EMAIL.test(email)) return { ok: false as const, error: 'email' };
   // Dietary needs, questions or any note for the couple (column J). Plain text only, kept short.
   const notes = String(input.notes ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 500);
-  // The earlier note is never shown again, so a blank box means "keep what I wrote before".
+  // The earlier note is never shown again; a blank box keeps it (see lastFilled above).
   if (!practiceMode()) {
-    // The Addresses tab reads the LAST row for a household. So each reply row carries forward the address,
-    // email and save-the-date answer from the previous row, and only the RSVP columns change.
-    const p = f.latest || [];
-    await appendRow("'Form responses'!A:J", [new Date().toISOString(), f.id, p[2] || '', p[3] || '', email || p[4] || '', p[5] || '', yes ? 'Yes' : 'No', yes ? count : 0, code, notes || p[9] || '']);
+    // One row per reply, holding only what the guest typed this time (blank = unchanged). The Addresses tab and
+    // lookups take the newest filled-in value for each column, so nothing is copied forward from older rows.
+    await appendRow("'Form responses'!A:J", [new Date().toISOString(), f.id, '', '', email, '', yes ? 'Yes' : 'No', yes ? count : 0, code, notes]);
   }
   return { ok: true as const, practice: practiceMode() };
 }
