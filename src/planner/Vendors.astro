@@ -1,0 +1,231 @@
+---
+// Vendors: one card per vendor, open ones first. Each card shows status, quote, deposit, a Call / Email link and the
+// newest note; "Update" opens small forms to change the status, quote or deposit, or add a dated note. Saves go to /api/planner/vendor/,
+// which writes only the Status, Quote, Deposit or Notes cell of that one Vendors row. Contacts are changed in the sheet.
+import Planner from '../layouts/Planner.astro';
+import { loadVendors, type VendorData, type Vendor } from '../lib/planner/data';
+import { VENDOR_STATUSES } from '../lib/planner/commandCenter';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+const sim = Astro.url.searchParams.get('state');
+let data: VendorData | null = null;
+try { data = await loadVendors({ simulate: sim === 'empty' || sim === 'error' ? sim : undefined }); }
+catch (e) { console.error('planner vendors', (e as Error).message); }
+
+const isBooked = (v: Vendor) => v.status === 'Booked';
+const isSkipped = (v: Vendor) => v.status === 'Not needed';
+const groups = data
+  ? [
+      { id: 'open', title: 'Still deciding', hint: 'not booked yet', list: data.vendors.filter((v) => !isBooked(v) && !isSkipped(v)) },
+      { id: 'booked', title: 'Booked', hint: '', list: data.vendors.filter(isBooked) },
+      { id: 'skip', title: 'Not needed', hint: '', list: data.vendors.filter(isSkipped) },
+    ].filter((x) => x.list.length)
+  : [];
+
+const emails = (s: string) => [...new Set(s.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || [])];
+const phones = (s: string) => [...new Set((s.match(/\+?\d[\d\s().-]{8,}\d/g) || []).map((p) => p.trim()))];
+const firstNote = (s: string) => {
+  const l = s.split('\n').map((x) => x.trim()).find(Boolean) || '';
+  return l.length > 220 ? l.slice(0, 217).trimEnd() + '…' : l;
+};
+const chip = (s: string) => (s === 'Booked' ? 'chip-blue' : 'chip-gray');
+---
+<Planner title="Vendors" tab="vendors" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+  {!data ? (
+    <div class="state error" role="alert">
+      <p><strong>Couldn't reach the Command Center.</strong></p>
+      <p>Nothing was changed. Check your connection and try again.</p>
+      <a class="pbtn" href="/planner/vendors/">Try again</a>
+    </div>
+  ) : data.vendors.length === 0 ? (
+    <div class="state"><p>No vendors yet. Add them on the Vendors tab in the Command Center.</p></div>
+  ) : (
+    <>
+      {groups.map((grp) => (
+        <section class="pl-section" aria-labelledby={`vg-${grp.id}`}>
+          <h2 id={`vg-${grp.id}`}>{grp.title} <span class="h-count">{grp.list.length}{grp.hint ? ` ${grp.hint}` : ''}</span></h2>
+          <ul class="vlist">
+            {grp.list.map((v) => {
+              const mail = emails(v.contact); const tel = phones(v.contact); const note = firstNote(v.notes);
+              return (
+                <li class="card vendor" data-row={v.row} data-name={v.name} data-status={v.status}>
+                  <div class="card-head">
+                    <div>
+                      <p class="vcat">{v.category}</p>
+                      <h3 class="card-title">{v.name || v.category}</h3>
+                    </div>
+                    <span class={`chip ${chip(v.status)} js-vstatus`}>{v.status === 'Booked' ? '✓ ' : ''}{v.status || 'No status'}</span>
+                  </div>
+                  <dl class="vfacts" hidden={!v.quote && !v.deposit}>
+                    <dt hidden={!v.quote}>Quote</dt><dd class="js-f-quote" hidden={!v.quote}>{v.quote}</dd>
+                    <dt hidden={!v.deposit}>Deposit</dt><dd class="js-f-deposit" hidden={!v.deposit}>{v.deposit}</dd>
+                  </dl>
+                  {note && <p class="card-note js-vnote">{note}</p>}
+                  {(tel.length > 0 || mail.length > 0) && (
+                    <p class="card-actions">
+                      {tel.slice(0, 1).map((p) => <a class="pbtn secondary" href={`tel:${p.replace(/[^\d+]/g, '')}`}>Call {p}</a>)}
+                      {mail.slice(0, 1).map((m) => <a class="pbtn secondary" href={`mailto:${m}`}>Email</a>)}
+                    </p>
+                  )}
+                  {v.notes.split('\n').filter((x) => x.trim()).length > 1 || v.notes.length > 220 ? (
+                    <details class="tnotes">
+                      <summary>Read all notes</summary>
+                      <p class="vall js-vall">{v.notes}</p>
+                    </details>
+                  ) : <p class="vall js-vall" hidden>{v.notes}</p>}
+                  <details class="tnotes vupdate">
+                    <summary>Update</summary>
+                    <form class="js-vstatus-form">
+                      <label for={`vs-${v.row}`}>Status</label>
+                      <div class="vrow">
+                        <select id={`vs-${v.row}`} name="status">
+                          {VENDOR_STATUSES.map((s) => <option selected={s === v.status}>{s}</option>)}
+                        </select>
+                        <button type="submit" class="pbtn">Save status</button>
+                      </div>
+                    </form>
+                    {(['quote', 'deposit'] as const).map((f) => (
+                      <form class="js-vtext-form" data-field={f}>
+                        <label for={`v${f}-${v.row}`}>{f === 'quote' ? 'Quote' : 'Deposit'}</label>
+                        <textarea id={`v${f}-${v.row}`} name="value" rows="2" maxlength="500" data-was={v[f]}>{v[f]}</textarea>
+                        <p class="hint">The old wording is kept at the top of the notes, so a typo loses nothing.</p>
+                        <button type="submit" class="pbtn">{f === 'quote' ? 'Save quote' : 'Save deposit'}</button>
+                      </form>
+                    ))}
+                    <form class="js-vnote-form">
+                      <label for={`vn-${v.row}`}>New note</label>
+                      <textarea id={`vn-${v.row}`} name="note" rows="2" maxlength="500"></textarea>
+                      <p class="hint">Added at the top of this vendor’s notes with today’s date and your name. Older notes stay.</p>
+                      <button type="submit" class="pbtn">Save note</button>
+                    </form>
+                  </details>
+                  <p class="tmsg js-msg" hidden></p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <p class="foot">To add a vendor or change a contact, edit the Vendors tab in the Command Center.</p>
+    </>
+  )}
+</Planner>
+
+<script>
+  const toast = document.getElementById('pl-toast');
+  const toastText = toast?.querySelector<HTMLElement>('.js-toast-text');
+  const toastUndo = toast?.querySelector<HTMLButtonElement>('.js-toast-undo');
+  let timer = 0;
+  function showToast(text: string) {
+    if (!toast || !toastText) return;
+    clearTimeout(timer);
+    toastText.textContent = text;
+    if (toastUndo) toastUndo.hidden = true;
+    toast.hidden = false;
+    timer = window.setTimeout(() => { toast.hidden = true; }, 6000);
+  }
+  const ERR: Record<string, string> = {
+    stale: 'This vendor changed in the sheet since you opened the page. Nothing was saved. Refresh to see the latest.',
+    'signed-out': 'You’re signed out. Nothing was saved. Sign in again, then retry.',
+    'not-writable': 'That cell holds a formula in the sheet, so the planner won’t overwrite it. Nothing was saved.',
+  };
+  const errText = (c: string) => ERR[c] ?? 'Couldn’t reach the Command Center. Nothing was saved. Try again.';
+
+  async function save(card: HTMLElement, payload: Record<string, unknown>) {
+    const r = await fetch('/api/planner/vendor/', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ row: Number(card.dataset.row), name: card.dataset.name, ...payload }),
+    }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    return r?.ok && j.ok ? { ok: true as const, practice: !!j.practice, notes: j.notes as string | undefined } : { ok: false as const, error: (j.error as string) || 'network' };
+  }
+  function msg(card: HTMLElement, text: string) {
+    const m = card.querySelector<HTMLElement>('.js-msg')!;
+    m.hidden = !text; m.textContent = text;
+  }
+  function busy(btn: HTMLButtonElement, on: boolean, label: string) {
+    btn.disabled = on; btn.textContent = on ? 'Saving…' : label;
+    on ? btn.setAttribute('aria-busy', 'true') : btn.removeAttribute('aria-busy');
+  }
+
+  document.querySelectorAll<HTMLFormElement>('.vendor .js-vstatus-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const card = form.closest<HTMLElement>('.vendor')!;
+      const sel = form.querySelector('select')!;
+      const btn = form.querySelector('button')!;
+      if (sel.value === card.dataset.status) { msg(card, `It’s already ${sel.value}. Choose another status to change it.`); return; }
+      busy(btn, true, 'Save status');
+      const res = await save(card, { action: 'status', status: sel.value });
+      busy(btn, false, 'Save status');
+      if (!res.ok) { msg(card, `! ${errText(res.error)}`); return; }
+      const chip = card.querySelector<HTMLElement>('.js-vstatus')!;
+      chip.textContent = (sel.value === 'Booked' ? '✓ ' : '') + sel.value;
+      chip.className = `chip ${sel.value === 'Booked' ? 'chip-blue' : 'chip-gray'} js-vstatus`;
+      const before = card.dataset.status;
+      card.dataset.status = sel.value;
+      msg(card, '');
+      showToast(res.practice ? 'Practice only: status not saved.' : `✓ ${card.dataset.name}: ${before || 'no status'} to ${sel.value}. Saved.`);
+    });
+  });
+
+  function showNewest(card: HTMLElement, notes: string) {
+    let n = card.querySelector<HTMLElement>('.js-vnote');
+    if (!n) { n = document.createElement('p'); n.className = 'card-note js-vnote'; card.querySelector('.vfacts')!.after(n); }
+    n.textContent = notes.split('\n')[0];
+    card.querySelectorAll<HTMLElement>('.js-vall').forEach((a) => (a.textContent = notes));
+  }
+
+  document.querySelectorAll<HTMLFormElement>('.vendor .js-vtext-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const card = form.closest<HTMLElement>('.vendor')!;
+      const field = form.dataset.field as 'quote' | 'deposit';
+      const label = field === 'quote' ? 'Quote' : 'Deposit';
+      const box = form.querySelector('textarea')!;
+      const btn = form.querySelector('button')!;
+      const value = box.value.trim();
+      if (value === (box.dataset.was || '').trim()) { msg(card, `${label} is unchanged. Edit the text first, then save.`); box.focus(); return; }
+      busy(btn, true, `Save ${field}`);
+      const res = await save(card, { action: field, value });
+      busy(btn, false, `Save ${field}`);
+      if (!res.ok) { msg(card, `! ${errText(res.error)}`); box.focus(); return; }
+      if (!res.practice) {
+        const dd = card.querySelector<HTMLElement>(`.js-f-${field}`)!;
+        dd.textContent = value; dd.hidden = !value; (dd.previousElementSibling as HTMLElement).hidden = !value;
+        const dl = card.querySelector<HTMLElement>('.vfacts')!;
+        dl.hidden = [...dl.querySelectorAll('dd')].every((d) => (d as HTMLElement).hidden);
+        box.dataset.was = value;
+        if (res.notes) showNewest(card, res.notes);
+      }
+      msg(card, '');
+      showToast(res.practice ? `Practice only: ${field} not saved.` : `✓ ${label} saved. The old wording is in the notes.`);
+    });
+  });
+
+  document.querySelectorAll<HTMLFormElement>('.vendor .js-vnote-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const card = form.closest<HTMLElement>('.vendor')!;
+      const box = form.querySelector('textarea')!;
+      const btn = form.querySelector('button')!;
+      const text = box.value.trim();
+      if (!text) { msg(card, '! Write the note first, then Save note.'); box.focus(); return; }
+      busy(btn, true, 'Save note');
+      const res = await save(card, { action: 'note', note: text });
+      busy(btn, false, 'Save note');
+      if (!res.ok) { msg(card, `! ${errText(res.error)}`); box.focus(); return; }
+      if (res.notes) showNewest(card, res.notes);
+      box.value = '';
+      msg(card, '');
+      showToast(res.practice ? 'Practice only: note not saved.' : '✓ Note saved.');
+    });
+  });
+</script>

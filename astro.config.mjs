@@ -41,7 +41,8 @@ const planner = {
       injectRoute({ pattern: '/planner/sign-in', entrypoint: './src/planner/SignIn.astro', prerender: false });
       injectRoute({ pattern: '/planner/tasks', entrypoint: './src/planner/Tasks.astro', prerender: false });
       injectRoute({ pattern: '/planner/money', entrypoint: './src/planner/Money.astro', prerender: false });
-      injectRoute({ pattern: '/planner/[tab]', entrypoint: './src/planner/Screen.astro', prerender: false });
+      injectRoute({ pattern: '/planner/vendors', entrypoint: './src/planner/Vendors.astro', prerender: false });
+      injectRoute({ pattern: '/planner/guests', entrypoint: './src/planner/Guests.astro', prerender: false });
     },
   },
 };

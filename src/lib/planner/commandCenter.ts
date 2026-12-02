@@ -160,3 +160,104 @@ export async function logPayment(row: number, item: string, who: string, amount:
   await write(BG, cells);
   return { paid };
 }
+
+// ---------- Step 4: Vendors (read, plus Status and Notes saves) ----------
+// Same safety rules as above. Vendor notes in the sheet keep the newest update at the TOP, so a new note is added
+// above the older ones there (Timeline and Budget notes add at the bottom, as those tabs already do).
+export const VENDOR_STATUSES = ['Researching', 'Contacted', 'Quoted', 'Booked', 'Not needed'] as const;
+export type VendorStatus = (typeof VENDOR_STATUSES)[number];
+export type Vendor = { row: number; category: string; name: string; status: string; quote: string; deposit: string; contact: string; notes: string };
+const VD = 'Vendors';
+const VENDOR_COLS = ['Category', 'Name', 'Status', 'Quote ($)', 'Deposit due', 'Contact', 'Notes'];
+
+export async function readVendors(): Promise<Vendor[]> {
+  const [rows] = await getRanges([`${q(VD)}!A1:Z200`]);
+  const [header = [], ...body] = rows;
+  const c = headerIndex(header, VENDOR_COLS);
+  return body
+    .map((r, i) => ({
+      row: i + 2, category: str(r[c.Category]), name: str(r[c.Name]), status: str(r[c.Status]),
+      quote: str(r[c['Quote ($)']]), deposit: str(r[c['Deposit due']]), contact: str(r[c.Contact]), notes: str(r[c.Notes]),
+    }))
+    .filter((v) => v.name || v.category);
+}
+
+export async function setVendorStatus(row: number, name: string, status: VendorStatus): Promise<void> {
+  if (!VENDOR_STATUSES.includes(status)) throw new NotWritableError('status');
+  const { c, isFormula } = await freshRow(VD, VENDOR_COLS, row, 'Name', name);
+  if (isFormula('Status')) throw new NotWritableError('Status is a formula');
+  await write(VD, [{ col: c.Status, row, value: status }]);
+}
+
+/** "Dec 2 (Nam): text" on top, then the older notes underneath, unchanged. */
+export function prependNote(existing: string, who: string, text: string, now = new Date()): string {
+  const day = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' });
+  const line = `${day} (${who}): ${text.trim()}`;
+  return existing.trim() ? `${line}\n${existing.trim()}` : line;
+}
+
+export async function addVendorNote(row: number, name: string, who: string, text: string): Promise<string> {
+  const { c, vals, isFormula } = await freshRow(VD, VENDOR_COLS, row, 'Name', name);
+  if (isFormula('Notes')) throw new NotWritableError('Notes is a formula');
+  const next = prependNote(str(vals[c.Notes]), who, text);
+  await write(VD, [{ col: c.Notes, row, value: plain(next) }]);
+  return next;
+}
+
+// ---------- Step 4: Guests (counts only, read-only) ----------
+// The hidden "Guest summary" tab also has a column of guest NAMES. The planner never asks for it: it reads the
+// header row first, then requests ONLY the count columns below, one column at a time. Names, notes and anything
+// else never leave Google. Group labels ("Dave's friends") are read so the counts have a name.
+export type GuestGroup = {
+  group: string; side: string; status: string; count: number; onList: number; invite: number; tentative: number;
+  wontGo: number; kids: number; halal: number; vegan: number; glutenFree: number;
+};
+const GS = 'Guest summary';
+const GUEST_COLS: Record<keyof GuestGroup, string> = {
+  group: 'Group or household', side: 'Side', status: 'Status', count: 'Count', onList: 'On invite list (people)',
+  invite: 'Will Get an Invite', tentative: 'Tentative', wontGo: "Probably won't go", kids: 'Kids in Count',
+  halal: 'Halal', vegan: 'Vegan', glutenFree: 'Gluten-free',
+};
+
+export async function readGuestCounts(): Promise<GuestGroup[]> {
+  const [[header = []]] = await getRanges([`${q(GS)}!1:1`]);
+  const h = header.map((x) => str(x).toLowerCase());
+  const keys = Object.keys(GUEST_COLS) as (keyof GuestGroup)[];
+  const idx = keys.map((k) => h.indexOf(GUEST_COLS[k].toLowerCase()));
+  if (idx[0] < 0 || idx[3] < 0) throw new Error('Guest summary: group or count column not found');
+  const wanted = keys.map((k, i) => ({ k, i: idx[i] })).filter((x) => x.i >= 0);
+  const cols = await getRanges(wanted.map((x) => `${q(GS)}!${colLetter(x.i)}2:${colLetter(x.i)}100`));
+  const n = Math.max(0, ...cols.map((c) => c.length));
+  const out: GuestGroup[] = [];
+  for (let r = 0; r < n; r++) {
+    const g = { group: '', side: '', status: '', count: 0, onList: 0, invite: 0, tentative: 0, wontGo: 0, kids: 0, halal: 0, vegan: 0, glutenFree: 0 } as GuestGroup;
+    wanted.forEach((x, j) => {
+      const v = cols[j][r]?.[0];
+      if (x.k === 'group' || x.k === 'side' || x.k === 'status') (g as any)[x.k] = str(v);
+      else (g as any)[x.k] = typeof v === 'number' ? v : Number(str(v)) || 0;
+    });
+    if (g.group) out.push(g);
+  }
+  return out;
+}
+
+/** Just the Dashboard's labelled numbers. */
+export async function readGlance(): Promise<Glance> {
+  const [d] = await getRanges([`${q(DB)}!A1:H40`]);
+  return toGlance(d);
+}
+
+/** Changes a vendor's Quote or Deposit text. The old wording is kept as a dated note on top, so a typo loses nothing. */
+export async function setVendorText(row: number, name: string, field: 'quote' | 'deposit', value: string, who: string): Promise<{ notes: string }> {
+  const col = field === 'quote' ? 'Quote ($)' : 'Deposit due';
+  const label = field === 'quote' ? 'Quote' : 'Deposit';
+  const v = value.trim();
+  if (v.length > 500) throw new NotWritableError('too long');
+  const { c, vals, isFormula } = await freshRow(VD, VENDOR_COLS, row, 'Name', name);
+  if (isFormula(col) || isFormula('Notes')) throw new NotWritableError('formula cell');
+  const old = str(vals[c[col]]);
+  if (old === v) return { notes: str(vals[c.Notes]) };
+  const notes = prependNote(str(vals[c.Notes]), who, old ? `${label} changed. It was: ${old}` : `${label} added.`);
+  await write(VD, [{ col: c[col], row, value: plain(v) }, { col: c.Notes, row, value: plain(notes) }]);
+  return { notes };
+}
