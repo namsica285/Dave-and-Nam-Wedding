@@ -38,6 +38,7 @@ const planner = {
   hooks: {
     'astro:config:setup': ({ injectRoute }) => {
       injectRoute({ pattern: '/planner', entrypoint: './src/planner/Today.astro', prerender: false });
+      injectRoute({ pattern: '/planner/sign-in', entrypoint: './src/planner/SignIn.astro', prerender: false });
       injectRoute({ pattern: '/planner/[tab]', entrypoint: './src/planner/Screen.astro', prerender: false });
     },
   },

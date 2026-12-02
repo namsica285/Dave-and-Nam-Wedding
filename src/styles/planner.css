@@ -26,7 +26,7 @@ body.planner{
 .pl-brand{font-family:var(--font-display);font-size:1.25rem}
 .pl-count{font-size:.95rem}
 .pl-count strong{font-size:1.2rem}
-.pl-sync{display:flex;gap:10px;align-items:center;font-size:.85rem;color:#DCD5C8;margin-top:2px!important}
+.pl-sync{display:flex;margin:0;gap:10px;align-items:center;font-size:.85rem;color:#DCD5C8;margin-top:2px!important}
 .pl-top .chip-gray{background:#3A4A3F;color:var(--ivory)}
 .pl-banner{margin:0;max-width:none;background:var(--pl-gray-soft);color:var(--pl-ink);font-size:.9rem;padding:.6rem 16px;border-bottom:1px solid var(--pl-line)}
 
@@ -87,3 +87,15 @@ ul.cards{list-style:none;margin:0;padding:0}
 .pl-nav svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pl-nav a[aria-current="page"]{color:var(--pl-blue);border-top-color:var(--pl-blue)}
 .pl-nav a:focus-visible{outline:3px solid var(--pl-orange);outline-offset:-3px}
+
+body.planner.bare{padding-bottom:0}
+.pl-signout{margin:0 0 0 auto}
+.pl-signout button{min-height:44px;margin:-10px -8px -10px 0;padding:0 8px;background:none;border:0;color:var(--ivory);font:600 .85rem var(--font-body);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.pl-signout button:focus-visible{outline:3px solid var(--pl-orange);outline-offset:-3px}
+.state-line{max-width:none;margin:0 0 12px;padding:10px 12px;border-radius:10px;font-size:.95rem}
+.state-line.info{background:var(--pl-blue-soft);color:var(--pl-ink)}
+.state-line.warn{background:var(--pl-orange-soft);color:var(--pl-ink);border:1px solid var(--pl-orange)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.checks li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.92rem}
+.checks .robot{color:var(--pl-muted);font-size:.82rem}
+.checks code{font-size:.78rem;word-break:break-all}

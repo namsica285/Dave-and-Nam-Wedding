@@ -1,0 +1,39 @@
+---
+// Sign-in screen. Only emails on PLANNER_ALLOWED_EMAILS get past it.
+import Planner from '../layouts/Planner.astro';
+import { authConfigured } from '../lib/planner/auth';
+import { gate, notFound, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'user') return Astro.redirect('/planner/');
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+const MESSAGES: Record<string, { text: string; tone: 'info' | 'warn' }> = {
+  'not-allowed': { text: 'That Google account isn’t on the planner’s list. Choose your own account, or ask Nam to add it.', tone: 'warn' },
+  denied: { text: 'Sign-in was cancelled. Nothing was changed.', tone: 'info' },
+  state: { text: 'That sign-in took too long or was opened in another browser. Please try again.', tone: 'warn' },
+  google: { text: 'Google didn’t confirm the sign-in. Please try again in a moment.', tone: 'warn' },
+  out: { text: 'You’re signed out.', tone: 'info' },
+};
+const msg = MESSAGES[Astro.url.searchParams.get('e') || ''];
+const ready = authConfigured();
+---
+<Planner title="Sign in" tab="today" bare practice={false}>
+  {msg && <p class={`state-line ${msg.tone}`} role={msg.tone === 'warn' ? 'alert' : 'status'}>{msg.tone === 'warn' ? '! ' : ''}{msg.text}</p>}
+  {ready ? (
+    <div class="card signin">
+      <p class="card-title">Only Dave and Nam can open the planner.</p>
+      <p class="card-meta">Sign in with the Google account on the planner’s list. You stay signed in on this phone for 30 days.</p>
+      <div class="card-actions"><a class="pbtn" href="/api/planner/auth/start/">Sign in with Google</a></div>
+    </div>
+  ) : (
+    <div class="state">
+      <p><strong>Sign-in isn’t set up yet.</strong></p>
+      <p>On this preview link the planner runs in practice mode with made-up data.</p>
+      <a class="pbtn secondary" href="/planner/">Open practice planner</a>
+    </div>
+  )}
+</Planner>

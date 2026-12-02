@@ -1,7 +1,7 @@
 ---
 // Tasks, Money, Guests and Vendors: placeholders until Steps 3 and 4. Same frame as Today, with an honest empty state.
 import Planner from '../layouts/Planner.astro';
-import { plannerAccess, PRIVATE_HEADERS } from '../lib/planner/access';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
 
 export const prerender = false;
 
@@ -13,13 +13,15 @@ const SCREENS = {
 } as const;
 type Tab = keyof typeof SCREENS;
 
-if (plannerAccess() === 'closed') return new Response('Not found', { status: 404, headers: PRIVATE_HEADERS });
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
 const tab = Astro.params.tab as Tab;
-if (!(tab in SCREENS)) return new Response('Not found', { status: 404, headers: PRIVATE_HEADERS });
+if (!(tab in SCREENS)) return notFound();
 for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
 const s = SCREENS[tab];
 ---
-<Planner title={s.title} tab={tab}>
+<Planner title={s.title} tab={tab} user={g.kind === 'user' ? g.email : undefined}>
   <div class="state">
     <p><strong>This screen arrives in Step {s.step}.</strong></p>
     <p>{s.what}</p>

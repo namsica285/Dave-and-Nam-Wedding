@@ -1,16 +1,22 @@
 // Who may open the planner.
-// Until "Sign in with Google" for Nam's and Dave's emails exists (Step 2), the planner is CLOSED on the live
-// site: daveandnam.com/planner/ answers "not found". It only opens on preview links and on a computer running
-// the site locally, and even there it shows practice data only.
-export type Access = 'practice' | 'closed';
+// - Sign-in not set up yet: CLOSED on the live site (404); preview links and local runs show practice data.
+// - Sign-in set up: only a signed-in email from PLANNER_ALLOWED_EMAILS gets in; everyone else is sent to sign in.
+import type { AstroCookies } from 'astro';
+import { authConfigured, currentUser } from './auth';
 
-export function plannerAccess(): Access {
-  if (process.env.VERCEL_ENV === 'production') return 'closed';
-  return 'practice';
+export type Gate = { kind: 'closed' } | { kind: 'practice' } | { kind: 'signin' } | { kind: 'user'; email: string };
+
+export function gate(cookies: AstroCookies): Gate {
+  if (!authConfigured()) return process.env.VERCEL_ENV === 'production' ? { kind: 'closed' } : { kind: 'practice' };
+  const email = currentUser(cookies);
+  return email ? { kind: 'user', email } : { kind: 'signin' };
 }
 
-/** Headers for every planner page: never cached, never indexed. */
+/** Headers for every planner page and planner API answer: never cached, never indexed. */
 export const PRIVATE_HEADERS: Record<string, string> = {
   'cache-control': 'private, no-store',
   'x-robots-tag': 'noindex, nofollow',
 };
+
+export const notFound = () => new Response('Not found', { status: 404, headers: PRIVATE_HEADERS });
+export const toSignIn = () => new Response(null, { status: 302, headers: { ...PRIVATE_HEADERS, location: '/planner/sign-in/' } });

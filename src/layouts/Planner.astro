@@ -5,8 +5,8 @@ import '../styles/global.css';
 import '../styles/planner.css';
 import { daysUntil, WEDDING_DATE } from '../lib/planner/data';
 
-interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string }
-const { title, tab, practice = true, updatedAt } = Astro.props;
+interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string; user?: string; bare?: boolean }
+const { title, tab, practice = true, updatedAt, user, bare = false } = Astro.props;
 const days = daysUntil(WEDDING_DATE);
 const tabs = [
   { id: 'today', label: 'Today', href: '/planner/', icon: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
@@ -32,17 +32,22 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body class="planner">
+  <body class:list={["planner", { bare }]}>
     <a class="skip" href="#main">Skip to content</a>
     <header class="pl-top">
       <div class="pl-top-row">
         <p class="pl-brand">Dave &amp; Nam</p>
         <p class="pl-count"><strong>{days}</strong> days to go</p>
       </div>
-      <p class="pl-sync">
+      <div class="pl-sync">
         {practice ? <span class="chip chip-gray">Practice data</span> : null}
         {time ? <span>Updated {time}</span> : null}
-      </p>
+        {user ? (
+          <form method="post" action="/api/planner/auth/sign-out/" class="pl-signout">
+            <button type="submit" aria-label={`Sign out ${user}`}>Sign out</button>
+          </form>
+        ) : null}
+      </div>
     </header>
     {practice && (
       <p class="pl-banner" role="note">Practice mode: these tasks and numbers are made up, and nothing is saved to the Command Center.</p>
@@ -51,7 +56,7 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
       <h1 class="pl-title">{title}</h1>
       <slot />
     </main>
-    <nav class="pl-nav" aria-label="Planner">
+    {!bare && <nav class="pl-nav" aria-label="Planner">
       <ul>
         {tabs.map((t) => (
           <li>
@@ -62,7 +67,7 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
           </li>
         ))}
       </ul>
-    </nav>
+    </nav>}
     <p class="sr-only" aria-live="polite" id="pl-live"></p>
   </body>
 </html>
