@@ -1,0 +1,68 @@
+---
+// Frame for every planner screen: the same top bar and the same bottom navigation on every tab,
+// so nothing jumps when you switch. Private: never indexed, never cached, English only for now.
+import '../styles/global.css';
+import '../styles/planner.css';
+import { daysUntil, WEDDING_DATE } from '../lib/planner/data';
+
+interface Props { title: string; tab: 'today' | 'tasks' | 'money' | 'guests' | 'vendors'; practice?: boolean; updatedAt?: string }
+const { title, tab, practice = true, updatedAt } = Astro.props;
+const days = daysUntil(WEDDING_DATE);
+const tabs = [
+  { id: 'today', label: 'Today', href: '/planner/', icon: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z' },
+  { id: 'tasks', label: 'Tasks', href: '/planner/tasks/', icon: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2' },
+  { id: 'money', label: 'Money', href: '/planner/money/', icon: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 7v10M18 7v10' },
+  { id: 'guests', label: 'Guests', href: '/planner/guests/', icon: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.5 3 5.2' },
+  { id: 'vendors', label: 'Vendors', href: '/planner/vendors/', icon: 'M4 9h16l-1-4H5zM5 9v11h14V9M9 20v-6h6v6' },
+];
+const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) : '';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#24342A" />
+    <title>{title} · Planner</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest-planner.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="D&N Planner" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="planner">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="pl-top">
+      <div class="pl-top-row">
+        <p class="pl-brand">Dave &amp; Nam</p>
+        <p class="pl-count"><strong>{days}</strong> days to go</p>
+      </div>
+      <p class="pl-sync">
+        {practice ? <span class="chip chip-gray">Practice data</span> : null}
+        {time ? <span>Updated {time}</span> : null}
+      </p>
+    </header>
+    {practice && (
+      <p class="pl-banner" role="note">Practice mode: these tasks and numbers are made up, and nothing is saved to the Command Center.</p>
+    )}
+    <main id="main" tabindex="-1" class="pl-main">
+      <h1 class="pl-title">{title}</h1>
+      <slot />
+    </main>
+    <nav class="pl-nav" aria-label="Planner">
+      <ul>
+        {tabs.map((t) => (
+          <li>
+            <a href={t.href} aria-current={t.id === tab ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={t.icon} /></svg>
+              <span>{t.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <p class="sr-only" aria-live="polite" id="pl-live"></p>
+  </body>
+</html>

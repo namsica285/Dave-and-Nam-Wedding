@@ -31,11 +31,23 @@ const securityHeaders = {
   },
 };
 
+// The private planner lives at /planner/ with no language prefix. Astro's language routing answers "not found" for
+// any page outside /en/ or /vi/, except routes added by an integration, so the planner's pages are added here.
+const planner = {
+  name: 'planner-routes',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      injectRoute({ pattern: '/planner', entrypoint: './src/planner/Today.astro', prerender: false });
+      injectRoute({ pattern: '/planner/[tab]', entrypoint: './src/planner/Screen.astro', prerender: false });
+    },
+  },
+};
+
 export default defineConfig({
   site: 'https://daveandnam.com',
   // pages stay static; only /api/* runs on the server (RSVP needs to read and write the sheet)
   adapter: vercel(),
-  integrations: [securityHeaders],
+  integrations: [securityHeaders, planner],
   trailingSlash: 'always',
   // Destination photos are fetched from Unsplash once, at build time, and served from our own domain
   image: { domains: ['images.unsplash.com'] },
