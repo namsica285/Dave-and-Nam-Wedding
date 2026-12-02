@@ -17,6 +17,9 @@ const S = {
     hello: 'Welcome, {name}', q: 'Will you be joining us?', yes: 'Joyfully accepts', no: 'Regretfully declines',
     many: 'How many will attend?', cap: 'Your invitation includes up to {max}.', notes: 'Dietary needs, questions, or notes for us (optional)', notesHint: 'For example: one vegetarian meal, or a question you’d like us to answer. We read every note.',
     email: 'Email (optional)', emailHint: 'For updates about the day.',
+    emailOnFile: 'We have {email} on file. Leave this blank to keep it, or type a new one.',
+    notesOnFile: 'Your earlier note is saved. Leave this blank to keep it, or write a new one to replace it.',
+    privacy: 'We keep your reply only to plan our wedding. Only Dave and Nam can see it, and we delete it after the celebration.',
     send: 'Send Reply', other: 'Not your invitation? Use a different code', sending: 'Sending…',
     prior: 'You replied before: {answer}. You can change it below until November 25, 2027.',
     priorYes: 'joyfully accepts, {n} attending', priorNo: 'regretfully declines',
@@ -32,6 +35,9 @@ const S = {
     hello: 'Xin chào, {name}', q: 'Quý vị có thể đến dự không?', yes: 'Hân hạnh tham dự', no: 'Rất tiếc, không thể đến',
     many: 'Có bao nhiêu người sẽ đến?', cap: 'Thiệp mời dành cho tối đa {max} người.', notes: 'Chế độ ăn uống, câu hỏi, hoặc lời nhắn gửi chúng tôi (không bắt buộc)', notesHint: 'Ví dụ: một phần ăn chay, hoặc điều quý vị muốn hỏi chúng tôi. Chúng tôi sẽ đọc mọi lời nhắn.',
     email: 'Email (không bắt buộc)', emailHint: 'Để nhận thông tin về ngày cưới.',
+    emailOnFile: 'Chúng tôi đã có email {email}. Để trống nếu muốn giữ nguyên, hoặc nhập email mới.',
+    notesOnFile: 'Lời nhắn trước của quý vị vẫn được lưu. Để trống nếu muốn giữ nguyên, hoặc viết lời nhắn mới để thay thế.',
+    privacy: 'Chúng tôi chỉ dùng hồi âm của quý vị để chuẩn bị cho ngày cưới. Chỉ Nam và Dave xem được, và chúng tôi sẽ xoá sau ngày cưới.',
     send: 'Gửi Hồi Âm', other: 'Không phải thiệp của quý vị? Nhập mã khác', sending: 'Đang gửi…',
     prior: 'Quý vị đã hồi âm trước đó: {answer}. Có thể thay đổi bên dưới trước ngày 25 tháng 11, 2027.',
     priorYes: 'hân hạnh tham dự, {n} người', priorNo: 'rất tiếc không thể đến',
@@ -94,6 +100,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
         </div>
         <button class="btn" type="submit" id="send">{S.send}</button>
         <p class="err" id="reply-err" role="alert"></p>
+        <p class="hint privacy">{S.privacy}</p>
         <button class="linkish" type="button" id="other">{S.other}</button>
       </form>
 
@@ -110,7 +117,7 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
 </Base>
 
 <script>
-  type H = { name: string; max: number; attending?: 'yes' | 'no'; count?: number; email?: string; notes?: string; code: string; practice: boolean };
+  type H = { name: string; max: number; attending?: 'yes' | 'no'; count?: number; emailOnFile?: string; hasNotes?: boolean; code: string; practice: boolean };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -149,8 +156,10 @@ const sweep = smoothStops([['#EEECDD', 0], ['#EEECDD', 0.24], ['#E6D3BD', 0.34],
           (replyForm.querySelector(`input[name=attending][value=${house.attending}]`) as HTMLInputElement).checked = true;
           if (house.attending === 'yes' && house.count) count.value = String(Math.min(house.count, house.max));
         } else if (house.max === 1) { count.value = '1'; }
-        if (house.email) emailIn.value = house.email;
-        notesIn.value = house.notes || '';
+        // The saved email and note are never sent back to the browser: blank boxes keep what is on file.
+        emailIn.value = ''; notesIn.value = '';
+        $('email-hint').textContent = house.emailOnFile ? fill(S.emailOnFile, { email: house.emailOnFile }) : S.emailHint;
+        $('notes-hint').textContent = house.hasNotes ? S.notesOnFile : S.notesHint;
         sync(); show(replyForm); $('hello').scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
       } catch { codeErr.textContent = S.e_server; } finally { btn.disabled = false; }
     }

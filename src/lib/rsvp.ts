@@ -51,11 +51,19 @@ export async function householdName(code: string): Promise<string | null> {
   return name;
 }
 
-/** What a guest may see: their household's name, how many seats, and their own earlier answer. Never addresses. */
+/** "nam@gmail.com" -> "n•••@gmail.com": enough for a guest to recognise their own address, not enough to read it. */
+export function maskEmail(email?: string) {
+  const m = /^([^@\s])[^@\s]*@([^@\s]+)$/.exec((email || '').trim());
+  return m ? `${m[1]}•••@${m[2]}` : undefined;
+}
+
+/** What a guest may see: their household's name, how many seats, and their own earlier yes/no and count.
+ *  Anyone holding the printed code can see this, so the saved email is only shown masked and the private note
+ *  is never sent back (just whether one exists). Never addresses. */
 export async function lookup(code: string) {
   const f = await find(code);
   if (!f) return null;
-  return { name: f.name, max: f.max, attending: f.attending, count: f.count, email: f.email, notes: f.notes };
+  return { name: f.name, max: f.max, attending: f.attending, count: f.count, emailOnFile: maskEmail(f.email), hasNotes: !!f.notes };
 }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -70,11 +78,12 @@ export async function submit(code: string, input: { attending?: unknown; count?:
   if (email && !EMAIL.test(email)) return { ok: false as const, error: 'email' };
   // Dietary needs, questions or any note for the couple (column J). Plain text only, kept short.
   const notes = String(input.notes ?? '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 500);
+  // The earlier note is never shown again, so a blank box means "keep what I wrote before".
   if (!practiceMode()) {
     // The Addresses tab reads the LAST row for a household. So each reply row carries forward the address,
     // email and save-the-date answer from the previous row, and only the RSVP columns change.
     const p = f.latest || [];
-    await appendRow("'Form responses'!A:J", [new Date().toISOString(), f.id, p[2] || '', p[3] || '', email || p[4] || '', p[5] || '', yes ? 'Yes' : 'No', yes ? count : 0, code, notes]);
+    await appendRow("'Form responses'!A:J", [new Date().toISOString(), f.id, p[2] || '', p[3] || '', email || p[4] || '', p[5] || '', yes ? 'Yes' : 'No', yes ? count : 0, code, notes || p[9] || '']);
   }
   return { ok: true as const, practice: practiceMode() };
 }
