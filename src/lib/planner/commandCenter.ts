@@ -157,6 +157,22 @@ export async function addTaskNote(row: number, task: string, who: string, text: 
   return next;
 }
 
+/** Moves a task's Due date (or clears it with null). Writes only the Due cell, plus a dated note with the old and new date. A Due that holds a formula (like "Wedding day") is never overwritten. */
+export async function setTaskDue(row: number, task: string, who: string, due: string | null): Promise<{ notes: string; due: string | null }> {
+  if (due !== null && !isoOkDate(due)) throw new NotWritableError('due');
+  const { c, vals, isFormula } = await freshRow(TL, TASK_COLS, row, 'Task', task);
+  if (isFormula('Due')) throw new NotWritableError('Due is a formula');
+  if (isFormula('Notes')) throw new NotWritableError('Notes is a formula');
+  const before = serialToIso(vals[c.Due]);
+  if (before === due) return { notes: str(vals[c.Notes]), due };
+  const text = `changed Due ${fmtDueDate(before)} to ${fmtDueDate(due)}`;
+  const notes = appendNote(str(vals[c.Notes]), who, text);
+  await write(TL, [{ col: c.Due, row, value: due ?? '' }, { col: c.Notes, row, value: plain(notes) }]);
+  return { notes, due };
+}
+const isoOkDate = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T12:00:00Z')) && s >= '2020-01-01' && s <= '2035-12-31';
+const fmtDueDate = (iso: string | null) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'blank');
+
 export async function logPayment(row: number, item: string, who: string, amount: number, note: string, status?: string): Promise<{ paid: number }> {
   if (!(amount > 0 && amount < 1_000_000)) throw new NotWritableError('amount');
   if (status && !BUDGET_STATUSES.includes(status as any)) throw new NotWritableError('status');

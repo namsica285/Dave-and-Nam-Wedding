@@ -17,14 +17,17 @@ const dueText = !t.due ? 'No due date'
 const lines = t.notes.split('\n').map((s) => s.trim()).filter(Boolean);
 const noteCount = lines.length;
 ---
-<li class:list={['trow task', { 'is-done': done }]} data-row={t.row} data-task={t.task} data-status={t.status} data-prev={done ? 'To do' : t.status}>
+<li class:list={['trow task', { 'is-done': done }]} data-row={t.row} data-task={t.task} data-status={t.status} data-prev={done ? 'To do' : t.status} data-due={t.due ?? ''}>
   <button type="button" class="tcheck js-complete" aria-pressed={done ? 'true' : 'false'} aria-label={`Complete task: ${t.task}`}>
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
   </button>
   <div class="tbody">
     <p class="ttitle">{t.task}</p>
     <p class="tmeta">
-      <span class:list={['js-due', { 'due-late': late }]}>{late ? '! ' : ''}{dueText}</span>
+      <label class="duepick">
+        <span class:list={['js-due', { 'due-late': late }]} data-relative={relative ? '1' : '0'}>{late ? '! ' : ''}{dueText}</span>
+        <input type="date" class="js-due-input" value={t.due ?? ''} min="2020-01-01" max="2035-12-31" aria-label={`Change due date: ${t.task}`} />
+      </label>
       <span>{t.owner}</span>
       {t.status === 'In progress' && <span class="chip chip-blue">In progress</span>}
       <span class="chip chip-blue js-done-chip" hidden={!done}>✓ Done</span>
@@ -109,6 +112,85 @@ const noteCount = lines.length;
     if (wasDone) showToast(`Reopened: back to ${next}. ${saved}`);
     else showToast(`✓ Marked done. ${saved}`, () => { toggle(row); btn.focus(); });
   }
+
+
+  const fmtDay = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  function paintDue(row: HTMLElement, due: string) {
+    row.dataset.due = due;
+    const el = row.querySelector<HTMLElement>('.js-due')!;
+    const done = row.classList.contains('is-done');
+    const relative = el.dataset.relative === '1';
+    let text = 'No due date'; let late = false;
+    if (due) {
+      const today = new Date(); today.setHours(12, 0, 0, 0);
+      const d = Math.round((new Date(due + 'T12:00:00').getTime() - today.getTime()) / 86400000);
+      late = !done && d <= 0;
+      text = late ? (d === 0 ? 'Due today' : `Overdue by ${-d} ${d === -1 ? 'day' : 'days'} · ${fmtDay(due)}`)
+        : relative ? `${fmtDay(due)} · in ${d} ${d === 1 ? 'day' : 'days'}` : fmtDay(due);
+    }
+    el.classList.toggle('due-late', late);
+    el.textContent = (late ? '! ' : '') + text;
+    const input = row.querySelector<HTMLInputElement>('.js-due-input');
+    if (input) input.value = due;
+  }
+  function addNoteLine(row: HTMLElement, notes?: string) {
+    if (!notes) return;
+    const list = row.querySelector<HTMLElement>('.js-note-list')!;
+    const li = document.createElement('li');
+    li.textContent = notes.split('\n').filter(Boolean).pop()!;
+    list.append(li);
+    const n = list.children.length;
+    row.querySelector('.js-note-count')!.textContent = `${n} ${n === 1 ? 'note' : 'notes'}`;
+  }
+
+  // On the Tasks screen, move the row to its new month group right away (and keep each group sorted by date).
+  function regroup(row: HTMLElement) {
+    const first = document.querySelector('.month');
+    if (!first) return; // Today has no month groups
+    const due = row.dataset.due || '';
+    const name = due ? new Date(due + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'No due date';
+    const key = (n: string) => n === 'No due date' ? '9999-99' : new Date('1 ' + n + ' 12:00').toISOString().slice(0, 7);
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.month'));
+    const oldSec = row.closest<HTMLElement>('.month')!;
+    let sec = sections.find((x) => x.querySelector('.month-h')?.firstChild?.textContent?.trim() === name);
+    if (!sec) {
+      sec = first.cloneNode(true) as HTMLElement;
+      sec.querySelector('.checklist')!.innerHTML = '';
+      sec.querySelector('.month-h')!.firstChild!.textContent = name + ' ';
+      const after = sections.find((x) => key(x.querySelector('.month-h')!.firstChild!.textContent!.trim()) > key(name));
+      if (after) after.before(sec); else sections.at(-1)!.after(sec);
+    }
+    const ul = sec.querySelector<HTMLElement>('.checklist')!;
+    const rows = Array.from(ul.children) as HTMLElement[];
+    const nxt = rows.find((r) => r !== row && (r.dataset.due || '9999') > (due || '9999'));
+    if (nxt) nxt.before(row); else ul.append(row);
+    for (const x of new Set([oldSec, sec])) {
+      const n = x.querySelectorAll('.task').length;
+      if (!n) { x.remove(); continue; }
+      const c = x.querySelector('.h-count'); if (c) c.textContent = `${n} ${n === 1 ? 'task' : 'tasks'}`;
+    }
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  async function setDue(row: HTMLElement, due: string, btn?: HTMLButtonElement | null, undoable = true) {
+    const prev = row.dataset.due || '';
+    if (due === prev) { rowMsg(row, ''); return; }
+    const res = await save(row, { action: 'due', due: due || null });
+    if (!res.ok) {
+      const msg = res.error === 'not-writable' ? 'This date is set by a formula in the sheet (like the Dashboard’s wedding date), so the planner won’t change it. Nothing was saved.' : errText(res.error);
+      paintDue(row, prev); rowMsg(row, `! ${msg}`); showToast(`Not saved. ${msg}`); return;
+    }
+    paintDue(row, due);
+    regroup(row);
+    addNoteLine(row, res.notes);
+    rowMsg(row, '');
+    const label = due ? `Due ${fmtDay(due)}` : 'Date cleared';
+    const saved = res.practice ? 'Practice only, not saved.' : 'Saved.';
+    showToast(`✓ ${label}. ${saved}`, undoable ? () => { setDue(row, prev, null, false); } : undefined);
+  }
+  document.querySelectorAll<HTMLInputElement>('.task .js-due-input').forEach((input) => {
+    const row = input.closest<HTMLElement>('.task')!;
+    input.addEventListener('change', () => setDue(row, input.value, null));
+  });
 
   document.querySelectorAll<HTMLButtonElement>('.task .js-complete').forEach((btn) => {
     btn.addEventListener('click', () => toggle(btn.closest<HTMLElement>('.task')!));

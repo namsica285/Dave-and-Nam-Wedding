@@ -64,7 +64,7 @@ const slug = (s: string) => s.replace(/\W+/g, '-').toLowerCase();
           <ul class="checklist">{m.tasks.map((t) => <TaskCard t={t} />)}</ul>
         </section>
       ))}
-      <p class="foot">To add a task or change a due date, edit the Timeline tab in the Command Center.</p>
+      <p class="foot">Tap a date to change it. To add a task, edit the Timeline tab in the Command Center.</p>
     </>
   )}
 </Planner>
