@@ -137,7 +137,7 @@ const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 
 
 <script>
   // Two dogs: Silas (dog-1, calm but alert) and Lucius (dog-2, 5% smaller and lively).
-  // Each pass across the desert is composed fresh: a random direction and way in, two to five stops with a different
+  // Each pass across the desert is composed fresh: a random direction and way in, one to three stops with a different
   // moment at each (look about, watch the sky, sniff, play bow, circle each other, a zoomie loop), the pace changing
   // between and within the moves, then a random way out. No two passes are the same, so it rewards staying to watch.
   // Everything is driven by smooth curves and critically damped springs, so nothing jerks.
@@ -202,8 +202,9 @@ const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 
     const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // ---------- one pass ----------
-    // Every pass is composed fresh: a random direction, a random way in, two to five stops across the desert with a
+    // Every pass is composed fresh: a random direction, a random way in, one to three stops across the desert with a
     // different little moment at each (and the pace between them changing), then a random way out.
+    const MS = 0.7, VS = 1.12; // pacing: moments play at 70% of their natural length, moves a touch brisker
     const compose = (): Plan => {
       const dir = Math.random() < 0.5 ? 1 : -1; // positions below run "forward"; mirrored for right-to-left passes
       const ks: K[][] = [[], []], hops: number[][] = [[], []];
@@ -218,7 +219,7 @@ const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 
 
       // move both dogs to new spots. tier 0 walk, 1 trot, 2 easy canter. The pace changes inside the move, too.
       const travel = (tx: number[], tier: number, ease: K['ease'] = 'out') => {
-        const v = u * rand(...([[0.8, 1.15], [1.45, 1.85], [2.2, 2.6]][tier] as [number, number]));
+        const v = u * VS * rand(...([[0.8, 1.15], [1.45, 1.85], [2.2, 2.6]][tier] as [number, number]));
         const dur = Math.max(Math.abs(tx[0] - X[0]), Math.abs(tx[1] - X[1])) / v + 0.3;
         const swap = Math.sign(X[1] - X[0]) !== Math.sign(tx[1] - tx[0]);
         const joy = [0.35, 0.65, 0.85][tier];
@@ -311,7 +312,7 @@ const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 
       both(0);
 
       // ---- the stops ----
-      const n = clamp(Math.round((W - 3 * u) / (4.2 * u)), 1, 3) + (maybe(0.4) ? 1 : 0);
+      const n = clamp(Math.round((W - 3 * u) / (5 * u)), 1, 2) + (W > 9 * u && maybe(0.3) ? 1 : 0);
       const pool = shuffle(['look', 'sky', 'sniff', 'bow', 'circle', 'zoomie', 'look', 'sniff', 'bow']);
       const moment: Record<string, () => void> = { look, sky, sniff, bow, circle, zoomie };
       let used = 0;
@@ -321,8 +322,15 @@ const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 
         const tx = [0, 0]; tx[front] = S + g / 2; tx[1 - front] = S - g / 2;
         const tier = k === 0 && way === 'chase' ? 1 : pick([0, 0, 0, 1, 1, 2]);
         travel(tx, tier);
-        const m = maybe(0.35) ? 2 : 1;
-        for (let j = 0; j < m; j++) moment[pool[used++ % pool.length]]();
+        const m = maybe(0.2) ? 2 : 1;
+        for (let j = 0; j < m; j++) {
+          // play the moment, then tighten its timing to MS so a pass never drags
+          const s0 = at, n0 = [ks[0].length, ks[1].length], h0 = [hops[0].length, hops[1].length];
+          moment[pool[used++ % pool.length]]();
+          const sq = (x: number) => s0 + (x - s0) * MS;
+          [0, 1].forEach((i) => { for (let q = n0[i]; q < ks[i].length; q++) ks[i][q].t = sq(ks[i][q].t); for (let q = h0[i]; q < hops[i].length; q++) hops[i][q] = sq(hops[i][q]); });
+          at = sq(at);
+        }
       }
 
       // ---- the way out ----
