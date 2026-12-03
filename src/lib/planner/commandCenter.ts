@@ -409,13 +409,13 @@ export async function readHotels(): Promise<Hotel[]> {
   const [rows, formulas] = await Promise.all([getRanges([`${q(AC)}!A1:R60`]), getRanges([`${q(AC)}!A1:R60`], 'FORMULA')]).then(([a, b]) => [a[0], b[0]]);
   const h = rows.findIndex((r) => str(r[0]).toLowerCase() === 'rank');
   if (h < 0) throw new Error('Accommodation header row not found');
-  // Headers are matched by their first words, so "Guest rating (combined, all sites)" still counts as "Guest rating".
+  // Headers are matched by their first words, so "Guest rating (combined, all sites)" and "Score breakdown: five categories…" still count as "Guest rating" and "Score breakdown".
   // Only Rank and Hotel are required; any other column that goes missing is just left blank instead of breaking the tab.
   const hdr = rows[h].map((x) => str(x).toLowerCase());
   const col = (name: string) => {
     const n = name.toLowerCase();
     const exact = hdr.indexOf(n);
-    return exact >= 0 ? exact : hdr.findIndex((x) => x.startsWith(n + ' ('));
+    return exact >= 0 ? exact : hdr.findIndex((x) => x.startsWith(n) && /^[^a-z0-9]/.test(x.slice(n.length)));
   };
   const c = Object.fromEntries(['Rank', 'Photo', 'Hotel', 'Best for', 'To venue', 'To airport', 'To downtown', 'Price per night', 'Guest rating', 'Rooms', 'Included', 'Watch-outs', 'Website', 'Score breakdown', 'Full notes'].map((n) => [n, col(n)])) as Record<string, number>;
   if (c.Rank < 0 || c.Hotel < 0) throw new Error('Accommodation needs "Rank" and "Hotel" columns');
