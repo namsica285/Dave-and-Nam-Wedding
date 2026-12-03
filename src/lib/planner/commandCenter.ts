@@ -47,11 +47,11 @@ export function colLetter(i: number): string {
 }
 
 /** The optional "Summary" column (filled by Gemini's =AI() or by hand). Missing column, blanks, errors and
- *  still-generating cells all count as no summary, so the planner falls back to the newest note. */
+ *  still-generating cells and "No notes yet" all count as no summary, so the planner falls back to the newest note. */
 function summaryAt(header: unknown[], r: unknown[]): string {
   const i = header.map((x) => str(x).toLowerCase()).indexOf('summary');
   const v = i < 0 ? '' : str(r[i]);
-  return !v || v.startsWith('#') || /^(loading|generating)/i.test(v) ? '' : v;
+  return !v || v.startsWith('#') || /^(loading|generating|no notes yet)/i.test(v) ? '' : v;
 }
 
 function headerIndex(header: unknown[], names: string[]): Record<string, number> {
