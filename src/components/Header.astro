@@ -75,7 +75,33 @@ const here = page ? `/${other}/${page}/` : `/${other}/`;
     nav[data-open="true"]{grid-template-rows:1fr;padding-bottom:.75rem}
     nav a{padding:1rem 0;width:100%;font-size:1.0625rem}
   }
-  @media (max-width:24rem){.brand :global(.mono){height:2.75rem}.lang,.menu{padding-inline:.85rem}}
+  /* The logo, language button and menu button always share the top row on a phone, in both languages and with the longer
+     Vietnamese label. Only the dropdown list (nav) is allowed to drop to its own line. As the screen narrows,
+     everything on that row steps down together instead of the last button wrapping. */
+  .lang,.menu{white-space:nowrap}
+  @media (max-width:26rem){
+    .bar{gap:.75rem .5rem}
+    .back{min-width:44px;margin-inline:-.7rem}
+    .brand :global(.mono){height:2.75rem}
+    .lang,.menu{padding-inline:.8rem}
+    .menu{gap:.4rem}
+    .menu-icon{width:18px;height:18px}
+  }
+  @media (max-width:22rem){
+    .bar{gap:.5rem .35rem}
+    .back{min-width:36px;margin-inline:-.55rem}
+    .brand :global(.mono){height:2.25rem}
+    .lang,.menu{padding-inline:.55rem;font-size:.875rem;letter-spacing:.02em}
+    .menu{gap:.3rem}
+    .menu-icon{width:16px;height:16px}
+  }
+  @media (max-width:20rem){
+    .bar{gap:.4rem .25rem}
+    .back{min-width:30px;margin-inline:-.5rem}
+    .brand :global(.mono){height:2rem}
+    .lang,.menu{padding-inline:.45rem;font-size:.8125rem;letter-spacing:0}
+    .menu{gap:.25rem}
+  }
 </style>
 
 <script>
