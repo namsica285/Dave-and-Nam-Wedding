@@ -270,11 +270,8 @@ html.pl-cover .pl-lock{display:grid}
 .pl-lock-brand{font-family:var(--font-display);font-size:1.8rem}
 .pl-lock-msg{margin-top:8px!important;font-size:1rem}
 
-/* Tasks: change the due date */
-.tactions{display:flex;flex-wrap:wrap;gap:0 18px;align-items:flex-start}
-.tactions .tnotes[open]{flex-basis:100%}
-.tdue>summary{margin-bottom:0}
-.tdue[open]>summary{margin-bottom:8px}
-.due-actions{display:flex;gap:8px;flex-wrap:wrap}
-.due-actions .pbtn{margin-top:4px}
-.tdue input[type=date]{min-height:48px}
+/* Tasks: tap the date to change it (a transparent date input sits over the text, so the phone's own date wheel opens) */
+.duepick{position:relative;display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;cursor:pointer}
+.duepick .js-due{text-decoration:underline dotted;text-decoration-color:var(--copper);text-underline-offset:.25em;text-decoration-thickness:1.5px}
+.duepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.duepick:focus-within{outline:3px solid var(--pl-blue);outline-offset:2px;border-radius:4px}

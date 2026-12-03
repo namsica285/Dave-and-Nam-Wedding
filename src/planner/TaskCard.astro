@@ -24,25 +24,15 @@ const noteCount = lines.length;
   <div class="tbody">
     <p class="ttitle">{t.task}</p>
     <p class="tmeta">
-      <span class:list={['js-due', { 'due-late': late }]} data-relative={relative ? '1' : '0'}>{late ? '! ' : ''}{dueText}</span>
+      <label class="duepick">
+        <span class:list={['js-due', { 'due-late': late }]} data-relative={relative ? '1' : '0'}>{late ? '! ' : ''}{dueText}</span>
+        <input type="date" class="js-due-input" value={t.due ?? ''} min="2020-01-01" max="2035-12-31" aria-label={`Change due date: ${t.task}`} />
+      </label>
       <span>{t.owner}</span>
       {t.status === 'In progress' && <span class="chip chip-blue">In progress</span>}
       <span class="chip chip-blue js-done-chip" hidden={!done}>✓ Done</span>
     </p>
     {notes && (
-      <div class="tactions">
-      <details class="tnotes note-box tdue">
-        <summary>Change date</summary>
-        <form class="js-due-form">
-          <label for={`due-${t.row}`}>Due date</label>
-          <input id={`due-${t.row}`} name="due" type="date" value={t.due ?? ''} min="2020-01-01" max="2035-12-31" />
-          <p class="hint">Saved in the Timeline’s Due column, with a dated note of the old and new date.</p>
-          <div class="due-actions">
-            <button type="submit" class="pbtn">Save date</button>
-            <button type="button" class="pbtn secondary js-due-clear" disabled={!t.due}>Clear date</button>
-          </div>
-        </form>
-      </details>
       <details class="tnotes">
         <summary><span class="js-note-count">{noteCount === 0 ? 'Add a note' : `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`}</span></summary>
         <ul class="note-list js-note-list">{lines.map((l) => <li>{l}</li>)}</ul>
@@ -53,7 +43,6 @@ const noteCount = lines.length;
           <button type="submit" class="pbtn">Save note</button>
         </form>
       </details>
-      </div>
     )}
     <p class="tmsg js-msg" hidden></p>
   </div>
@@ -141,10 +130,8 @@ const noteCount = lines.length;
     }
     el.classList.toggle('due-late', late);
     el.textContent = (late ? '! ' : '') + text;
-    const input = row.querySelector<HTMLInputElement>('.js-due-form input');
+    const input = row.querySelector<HTMLInputElement>('.js-due-input');
     if (input) input.value = due;
-    const clear = row.querySelector<HTMLButtonElement>('.js-due-clear');
-    if (clear) clear.disabled = !due;
   }
   function addNoteLine(row: HTMLElement, notes?: string) {
     if (!notes) return;
@@ -155,33 +142,54 @@ const noteCount = lines.length;
     const n = list.children.length;
     row.querySelector('.js-note-count')!.textContent = `${n} ${n === 1 ? 'note' : 'notes'}`;
   }
+
+  // On the Tasks screen, move the row to its new month group right away (and keep each group sorted by date).
+  function regroup(row: HTMLElement) {
+    const first = document.querySelector('.month');
+    if (!first) return; // Today has no month groups
+    const due = row.dataset.due || '';
+    const name = due ? new Date(due + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'No due date';
+    const key = (n: string) => n === 'No due date' ? '9999-99' : new Date('1 ' + n + ' 12:00').toISOString().slice(0, 7);
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.month'));
+    const oldSec = row.closest<HTMLElement>('.month')!;
+    let sec = sections.find((x) => x.querySelector('.month-h')?.firstChild?.textContent?.trim() === name);
+    if (!sec) {
+      sec = first.cloneNode(true) as HTMLElement;
+      sec.querySelector('.checklist')!.innerHTML = '';
+      sec.querySelector('.month-h')!.firstChild!.textContent = name + ' ';
+      const after = sections.find((x) => key(x.querySelector('.month-h')!.firstChild!.textContent!.trim()) > key(name));
+      if (after) after.before(sec); else sections.at(-1)!.after(sec);
+    }
+    const ul = sec.querySelector<HTMLElement>('.checklist')!;
+    const rows = Array.from(ul.children) as HTMLElement[];
+    const nxt = rows.find((r) => r !== row && (r.dataset.due || '9999') > (due || '9999'));
+    if (nxt) nxt.before(row); else ul.append(row);
+    for (const x of new Set([oldSec, sec])) {
+      const n = x.querySelectorAll('.task').length;
+      if (!n) { x.remove(); continue; }
+      const c = x.querySelector('.h-count'); if (c) c.textContent = `${n} ${n === 1 ? 'task' : 'tasks'}`;
+    }
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
   async function setDue(row: HTMLElement, due: string, btn?: HTMLButtonElement | null, undoable = true) {
     const prev = row.dataset.due || '';
     if (due === prev) { rowMsg(row, ''); return; }
-    if (btn) { btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
     const res = await save(row, { action: 'due', due: due || null });
-    if (btn) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
     if (!res.ok) {
       const msg = res.error === 'not-writable' ? 'This date is set by a formula in the sheet (like the Dashboard’s wedding date), so the planner won’t change it. Nothing was saved.' : errText(res.error);
-      rowMsg(row, `! ${msg}`); showToast(`Not saved. ${msg}`); return;
+      paintDue(row, prev); rowMsg(row, `! ${msg}`); showToast(`Not saved. ${msg}`); return;
     }
     paintDue(row, due);
+    regroup(row);
     addNoteLine(row, res.notes);
     rowMsg(row, '');
     const label = due ? `Due ${fmtDay(due)}` : 'Date cleared';
     const saved = res.practice ? 'Practice only, not saved.' : 'Saved.';
     showToast(`✓ ${label}. ${saved}`, undoable ? () => { setDue(row, prev, null, false); } : undefined);
-    row.querySelector<HTMLDetailsElement>('.tdue')?.removeAttribute('open');
   }
-  document.querySelectorAll<HTMLFormElement>('.task .js-due-form').forEach((form) => {
-    const row = form.closest<HTMLElement>('.task')!;
-    form.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const v = form.querySelector<HTMLInputElement>('input')!.value;
-      if (!v) { rowMsg(row, '! Pick a date first, or use Clear date.'); return; }
-      setDue(row, v, form.querySelector<HTMLButtonElement>('button[type=submit]'));
-    });
-    form.querySelector('.js-due-clear')?.addEventListener('click', (ev) => setDue(row, '', ev.currentTarget as HTMLButtonElement));
+  document.querySelectorAll<HTMLInputElement>('.task .js-due-input').forEach((input) => {
+    const row = input.closest<HTMLElement>('.task')!;
+    input.addEventListener('change', () => setDue(row, input.value, null));
   });
 
   document.querySelectorAll<HTMLButtonElement>('.task .js-complete').forEach((btn) => {
