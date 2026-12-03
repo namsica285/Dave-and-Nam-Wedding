@@ -397,10 +397,10 @@ export async function addBudgetLine(who: string, line: Required<Pick<BudgetEdit,
 export type Hotel = {
   rank: number; name: string; bestFor: string; score: number; toVenue: string; toAirport: string; toDowntown: string;
   price: string; rating: string; rooms: string; included: string; watchOuts: string; website: string; breakdown: string;
-  notes: string; photo: string;
+  notes: string; photo: string; scoreMax: number;
 };
 const AC = 'Accommodation';
-const HOTEL_COLS = ['Rank', 'Photo', 'Hotel', 'Best for', 'Score (out of 85)', 'To venue', 'To airport (TUS)', 'To downtown', 'Price per night', 'Guest rating', 'Rooms', 'Included', 'Watch-outs', 'Website', 'Score breakdown', 'Full notes'];
+const HOTEL_COLS = ['Rank', 'Photo', 'Hotel', 'Best for', 'To venue', 'To airport (TUS)', 'To downtown', 'Price per night', 'Guest rating', 'Rooms', 'Included', 'Watch-outs', 'Website', 'Score breakdown', 'Full notes'];
 const imageUrl = (f: unknown) => {
   const m = String(f ?? '').match(/IMAGE\(\s*"(https:\/\/[^"]+)"/i);
   return m ? m[1] : '';
@@ -410,13 +410,17 @@ export async function readHotels(): Promise<Hotel[]> {
   const h = rows.findIndex((r) => str(r[0]).toLowerCase() === 'rank');
   if (h < 0) throw new Error('Accommodation header row not found');
   const c = headerIndex(rows[h], HOTEL_COLS);
+  // The score column is found by its name ("Score (out of 100)"), so changing the scale in the sheet needs no code change.
+  const sc = rows[h].findIndex((x) => /^score\s*\(/i.test(str(x)));
+  if (sc < 0) throw new Error('column "Score (out of …)" not found');
+  const scoreMax = Number(str(rows[h][sc]).match(/out of\s*(\d+)/i)?.[1]) || 100;
   const out: Hotel[] = [];
   for (let i = h + 1; i < rows.length; i++) {
     const r = rows[i];
     const rank = num(r[c.Rank]);
     if (!rank || !str(r[c.Hotel])) break; // the table ends at the first row without a rank (the notes start below it)
     out.push({
-      rank, name: str(r[c.Hotel]), bestFor: str(r[c['Best for']]), score: num(r[c['Score (out of 85)']]),
+      rank, name: str(r[c.Hotel]), bestFor: str(r[c['Best for']]), score: num(r[sc]), scoreMax,
       toVenue: str(r[c['To venue']]), toAirport: str(r[c['To airport (TUS)']]), toDowntown: str(r[c['To downtown']]),
       price: str(r[c['Price per night']]), rating: str(r[c['Guest rating']]), rooms: str(r[c.Rooms]), included: str(r[c.Included]),
       watchOuts: str(r[c['Watch-outs']]), website: /^https:\/\//.test(str(r[c.Website])) ? str(r[c.Website]) : '',

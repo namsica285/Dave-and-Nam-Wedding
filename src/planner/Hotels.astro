@@ -21,7 +21,7 @@ catch (e) { console.error('planner hotels', (e as Error).message); }
 const hotels = data?.hotels ?? [];
 const top = hotels.filter((h) => h.rank <= 5);
 const more = hotels.filter((h) => h.rank > 5);
-const MAX = 85;
+const MAX = hotels[0]?.scoreMax ?? 100;
 const short = (n: string) => n.split(/,| Tucson| Oro Valley| Wyndham/)[0].replace(/ Inn & Suites$/, '').trim();
 const mins = (s: string) => {
   if (/^in downtown/i.test(s)) return 'Here';
