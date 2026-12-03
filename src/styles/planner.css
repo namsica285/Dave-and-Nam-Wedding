@@ -276,16 +276,32 @@ html.pl-cover .pl-lock{display:grid}
 .duepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .duepick:focus-within{outline:3px solid var(--pl-blue);outline-offset:2px;border-radius:4px}
 
-/* Pull to refresh (see the script at the end of the layout) */
+/* Pull to refresh (see the script at the end of the layout): a dark bar drops from under the header as you pull,
+   the page follows your finger, and a metallic copper refresh icon turns with the pull and spins while it loads. */
 body.planner{overscroll-behavior-y:contain}
-.pl-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 84px);z-index:20;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--pl-card);color:var(--pl-ink);border:1px solid var(--pl-line);box-shadow:0 2px 10px rgba(36,52,42,.15);font-size:.88rem;font-weight:600;pointer-events:none;opacity:0;transform:translate(-50%,calc(var(--pull,0px) - 60px))}
-.pl-ptr.is-visible{opacity:1}
-.pl-ptr-icon{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--copper);border-top-color:transparent;transition:transform .15s}
-.pl-ptr.is-ready .pl-ptr-icon{transform:rotate(180deg);border-color:var(--pl-blue);border-top-color:transparent}
-.pl-ptr.is-busy{opacity:1;transform:translate(-50%,10px)}
-.pl-ptr.is-busy .pl-ptr-icon{animation:pl-spin .8s linear infinite}
-@keyframes pl-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.pl-ptr.is-busy .pl-ptr-icon{animation:none}.pl-ptr-icon{transition:none}}
+.pl-ptr{position:fixed;left:0;right:0;top:var(--ptr-top,0px);height:var(--pull,0px);z-index:4;background:var(--green);display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+.pl-ptr-text{color:var(--ivory);font-size:.78rem;font-weight:600;opacity:var(--fade,0);white-space:nowrap}
+.pl-ptr-icon{flex:none;opacity:var(--fade,0);transform:rotate(var(--rot,0deg)) scale(.9);transition:scale .15s}
+.pl-ptr.is-ready .pl-ptr-icon{transform:rotate(var(--rot,0deg)) scale(1.1)}
+.pl-ptr.is-busy .pl-ptr-text{opacity:1}
+.pl-ptr.is-busy .pl-ptr-icon{opacity:1;animation:pl-spin .9s linear infinite}
+@keyframes pl-spin{from{transform:rotate(0deg) scale(1.1)}to{transform:rotate(360deg) scale(1.1)}}
+body.pl-pulling>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast):not(.skip):not(.pl-lock):not(.sr-only):not(script){transform:translateY(var(--pull-shift,0px))}
+body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:transform .25s ease}
+@media (prefers-reduced-motion:reduce){.pl-ptr.is-busy .pl-ptr-icon{animation:none}body.pl-snap>*{transition:none}}
+
+/* Smooth tab changes: the header and bottom bar stay put while only the page body cross-fades quickly
+   (browsers that support page-to-page view transitions; others just load the page as before). */
+@view-transition{navigation:auto}
+.pl-top{view-transition-name:pl-top}
+.pl-nav{view-transition-name:pl-nav}
+::view-transition-group(pl-top),::view-transition-group(pl-nav){animation:none}
+::view-transition-old(pl-top),::view-transition-new(pl-top),::view-transition-old(pl-nav),::view-transition-new(pl-nav){animation:none}
+::view-transition-old(root){animation:pl-vt-out 120ms ease-out both}
+::view-transition-new(root){animation:pl-vt-in 160ms ease-out both}
+@keyframes pl-vt-out{to{opacity:0}}
+@keyframes pl-vt-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 /* Short notes view: Summary column from the sheet, or the newest note. Full history under Read all notes. */
 .nshort{margin:6px 0 4px;border-left:3px solid var(--pl-blue);padding-left:10px}
 .nshort-label{margin:0!important;font-size:.75rem;font-weight:700;color:var(--pl-blue)}
