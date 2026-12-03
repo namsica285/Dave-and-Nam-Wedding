@@ -1,0 +1,17 @@
+---
+// Budget thread: the site's thin copper foil line carries planned spend, a dark start shows what is paid,
+// a dashed tick marks the target, a bead marks where planned ends. Labels carry the meaning, not color.
+interface Props { planned: number; paid: number; target: number; ceiling: number }
+const { planned, paid, target, ceiling } = Astro.props;
+const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const pct = (n: number) => Math.min(100, Math.max(0, (n / (ceiling || 1)) * 100));
+const tgt = pct(target);
+---
+<div class="thread" role="img" aria-label={`${usd(planned)} planned, ${usd(paid)} paid, ${usd(target)} target, ${usd(ceiling)} ceiling`}>
+  <div class="th-rail"></div>
+  <div class="th-planned" style={`width:${pct(planned).toFixed(1)}%`}></div>
+  <div class="th-paid" style={`width:${pct(paid).toFixed(1)}%`}></div>
+  <div class:list={['th-tgt', { 'is-right': tgt > 80 }]} style={`left:${tgt.toFixed(1)}%`}><span>Target {usd(target)}</span></div>
+  <div class="th-bead" style={`left:${pct(planned).toFixed(1)}%`}></div>
+  <div class="th-ends"><span>$0</span><span>Ceiling {usd(ceiling)}</span></div>
+</div>

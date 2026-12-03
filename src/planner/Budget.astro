@@ -2,6 +2,7 @@
 // Budget: planned spend against the target and ceiling, then paid-of-planned by category (tap to see its lines).
 // One "Log a payment" button opens a sheet; it shows what will change before saving. Saving adds the amount to that line's Paid cell and writes a dated note. Nothing else in the sheet changes.
 import Planner from '../layouts/Planner.astro';
+import BudgetBar from './BudgetBar.astro';
 import { loadPlan, type Plan, type BudgetLine } from '../lib/planner/data';
 import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
 
@@ -51,11 +52,7 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
               ? <span class="chip chip-orange">! {usd(over)} over target</span>
               : <span class="chip chip-blue">✓ {usd(-over)} under target</span>}
           </div>
-          <div class="bar" role="img" aria-label={`${usd(m.planned)} planned against a ${usd(m.target)} target and a ${usd(m.ceiling)} ceiling`}>
-            <div class={`bar-fill ${over > 0 ? 'over' : 'under'}`} style={`width:${pct(m.planned)}`}></div>
-            <div class="bar-mark" style={`left:${pct(m.target)}`}></div>
-          </div>
-          <p class="bar-key"><span>Line: {usd(m.target)} target</span><span>Bar end: {usd(m.ceiling)} ceiling</span></p>
+          <BudgetBar planned={m.planned} paid={m.paid} target={m.target} ceiling={m.ceiling} />
           <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
         </div>
         <div class="money-actions">

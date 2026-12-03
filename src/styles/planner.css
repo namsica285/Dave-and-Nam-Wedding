@@ -60,11 +60,17 @@ ul.cards{list-style:none;margin:0;padding:0}
 .pbtn:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px}
 .pbtn:active{transform:scale(.98)}
 
-/* budget bar: the same metallic copper foil as the website (--foil-v). Meaning is carried by the text labels and chips, not the color */
-.bar{position:relative;height:14px;border-radius:7px;background:var(--pl-gray-soft);box-shadow:inset 0 0 0 1px var(--pl-line);margin:12px 0 12px}
-.bar-fill{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--foil-v)}
-.bar-mark{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--pl-ink)}
-.bar-key{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--pl-muted);margin:-4px 0 8px!important}
+/* budget thread: the website's thin copper foil line (glint toned down 40% so the line never looks cut), labels carry the meaning */
+.thread{--foil-soft:linear-gradient(90deg,#6A4127,#94603F 18%,#B07F5C 34%,#CCA37E 44%,#D4B8A1 50%,#C79B77 56%,#A06C47 70%,#7E5134 86%,#6A4127);position:relative;height:60px;margin:6px 0 12px}
+.th-rail{position:absolute;left:0;right:0;top:36px;height:2px;background:var(--pl-line);border-radius:1px}
+.th-rail::after{content:"";position:absolute;right:0;top:-4px;width:2px;height:10px;background:var(--pl-line)}
+.th-planned{position:absolute;left:0;top:35px;height:4px;border-radius:2px;background:var(--foil-soft)}
+.th-paid{position:absolute;left:0;top:32px;height:10px;min-width:10px;border-radius:5px;background:var(--copper-ink)}
+.th-bead{position:absolute;top:30px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#D4B8A1,#B07F5C 45%,#7E5134);box-shadow:0 0 0 3px var(--pl-card),0 0 0 4px var(--copper)}
+.th-tgt{position:absolute;top:24px;height:26px;width:0;border-left:1.5px dashed var(--pl-ink)}
+.th-tgt span{position:absolute;bottom:30px;left:0;transform:translateX(-50%);font-size:.8rem;font-weight:600;white-space:nowrap}
+.th-tgt.is-right span{transform:translateX(-100%)}
+.th-ends{position:absolute;left:0;right:0;top:48px;display:flex;justify-content:space-between;font-size:.8rem;color:var(--pl-muted)}
 .card.is-done .is-quiet{color:var(--pl-muted);font-weight:400}
 
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none}
@@ -190,7 +196,7 @@ ul.cats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .cat-v{font-size:.88rem;color:var(--pl-muted);text-align:right}
 .cat-v strong{color:var(--pl-ink)}
 .mini{grid-column:1/-1;height:6px;border-radius:3px;background:var(--pl-gray-soft);overflow:hidden}
-.mini i{display:block;height:100%;background:var(--foil-v);border-radius:3px}
+.mini i{display:block;height:100%;background:var(--copper);border-radius:3px}
 ul.lines{list-style:none;margin:0;padding:0 12px 6px;border-top:1px solid var(--pl-line)}
 .line{padding:10px 0;border-bottom:1px solid var(--pl-gray-soft)}
 .line:last-child{border-bottom:0}
