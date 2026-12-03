@@ -44,16 +44,22 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
     </div>
   ) : (
     <>
-      <section class="pl-section" aria-label="Budget summary">
-        <div class="card">
-          <div class="card-head">
-            <p class="card-title">{usd(m.planned)} planned</p>
-            {over > 0
-              ? <span class="chip chip-orange">! {usd(over)} over target</span>
-              : <span class="chip chip-blue">✓ {usd(-over)} under target</span>}
+      <section class="pl-section" aria-labelledby="bsum-h">
+        <div class="card bcard">
+          <div class="bcard-head">
+            <h2 id="bsum-h">Summary</h2>
+            <button type="button" class="bhide-btn js-bhide" aria-expanded="true" aria-controls="bsum-body">Hide budget</button>
           </div>
-          <BudgetBar planned={m.planned} paid={m.paid} target={m.target} ceiling={m.ceiling} />
-          <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
+          <div class="bmask" id="bsum-body">
+            <div class="card-head">
+              <p class="card-title">{usd(m.planned)} planned</p>
+              {over > 0
+                ? <span class="chip chip-orange">! {usd(over)} over target</span>
+                : <span class="chip chip-blue">✓ {usd(-over)} under target</span>}
+            </div>
+            <BudgetBar planned={m.planned} paid={m.paid} target={m.target} ceiling={m.ceiling} />
+            <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
+          </div>
         </div>
         <div class="money-actions">
           {cats.length > 0 && <button type="button" class="pbtn js-open-pay">Log a payment</button>}
@@ -64,7 +70,7 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
       {cats.length === 0 ? (
         <div class="state"><p>No budget lines yet. Add them on the Budget tab in the Command Center.</p></div>
       ) : (
-        <section class="pl-section" aria-labelledby="cats-h">
+        <section class="pl-section bmask" aria-labelledby="cats-h">
           <h2 id="cats-h">By category <span class="h-count">paid of planned</span></h2>
           <ul class="cats">
             {cats.map((c) => (

@@ -33,6 +33,9 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/noto-serif-display-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
     {!bare && <script is:inline>
+try{if(localStorage.getItem('pl-hide-budget')==='1')document.documentElement.classList.add('pl-bhide')}catch(e){}
+</script>}
+    {!bare && <script is:inline>
 (function () {
   // Home Screen app only: whenever the app is left, the planner locks. The session is ended on the server and the
   // next time the app opens it asks for Face ID (or Google) again. In a normal browser tab nothing here runs.
@@ -146,6 +149,19 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     <div class="pl-toast" id="pl-toast" role="status" hidden><span class="js-toast-text"></span><button type="button" class="js-toast-undo" hidden>Undo</button></div>
 
 {!bare && <script>
+  // Hide or show the budget numbers (Today card, Budget tab summary). Remembered on this phone only.
+  const syncBhide = () => {
+    const on = document.documentElement.classList.contains('pl-bhide');
+    document.querySelectorAll('.js-bhide').forEach((x) => { x.setAttribute('aria-expanded', String(!on)); x.textContent = on ? 'Show budget' : 'Hide budget'; });
+  };
+  syncBhide();
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('.js-bhide');
+    if (!b) return;
+    const on = document.documentElement.classList.toggle('pl-bhide');
+    try { localStorage.setItem('pl-hide-budget', on ? '1' : '0'); } catch { /* private mode */ }
+    syncBhide();
+  });
   // Pull down from the top of any planner page to reload it with fresh sheet data. The Home Screen app has no
   // browser refresh button, so this is how you refresh there. It stays out of the way: it only starts at the very top,
   // never while a note is half typed or a sheet is open, and a reload is never mistaken for leaving the app.

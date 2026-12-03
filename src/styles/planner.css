@@ -327,3 +327,12 @@ body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:
 .nshort-label{margin:0!important;font-size:.75rem;font-weight:700;color:var(--pl-blue)}
 .nshort-text{margin:2px 0 0!important;font-size:.92rem;color:var(--pl-ink);overflow-wrap:anywhere}
 .nall{margin:0 0 6px}
+
+/* Hide the budget numbers (for showing the app to friends): a card whose body folds away, like the Gifts QR codes */
+.bcard-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.pl-section .bcard-head h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:1.4rem}
+.bhide-btn{min-height:44px;padding:0;border:0;background:none;color:var(--copper-ink,#5A3D2C);font:600 .8rem var(--font-body);letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
+.bhide-btn:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px}
+.bcard .bmask{margin-top:6px}
+.pl-bhide .bmask{display:none}
+.money-actions{margin-top:12px}
