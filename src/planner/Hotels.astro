@@ -33,26 +33,29 @@ const unsure = (s: string) => /not verified|estimate/i.test(s);
 // multiplied by its weight (the weights add up to 20, so a perfect 5 everywhere is 100). Slice size = points that factor added.
 // If the cell can't be read, or its points don't add up to the shown score, no donut is drawn and the plain bar is kept.
 const FACTORS = [
-  { key: 'venue', name: 'Venue access', w: 8, color: '#1D5AA6' },
-  { key: 'airport', name: 'Airport', w: 4, color: '#C25E00' },
-  { key: 'rating', name: 'Guest rating', w: 3, color: '#6A4127' },
-  { key: 'afford', name: 'Affordability', w: 2, color: '#7FA7D6' },
-  { key: 'explor', name: 'Exploring Tucson', w: 2, color: '#D9A441' },
-  { key: 'value', name: 'Value, comfort', w: 1, color: '#24342A' },
+  { key: 'venue', name: 'Venue access', color: '#1D5AA6' },
+  { key: 'airport', name: 'Airport', color: '#C25E00' },
+  { key: 'rating', name: 'Guest rating', color: '#6A4127' },
+  { key: 'afford', name: 'Affordability', color: '#7FA7D6' },
+  { key: 'explor', name: 'Exploring Tucson', color: '#D9A441' },
+  { key: 'value', name: 'Value, comfort', color: '#24342A' },
 ];
-const CIRC = 100;
+const r1 = (n: number) => Math.round(n * 10) / 10;
 function slices(h: Hotel) {
   const got = new Map<string, number>();
   for (const m of h.breakdown.matchAll(/([A-Za-z][A-Za-z ]*?)\s+(\d+(?:\.\d+)?)/g)) {
     const f = FACTORS.find((x) => m[1].toLowerCase().includes(x.key));
     if (f) got.set(f.key, Math.min(5, Number(m[2])));
   }
-  if (got.size !== FACTORS.length) return null;
-  const total = FACTORS.reduce((a, f) => a + got.get(f.key)! * f.w, 0);
+  if (got.size !== FACTORS.length || FACTORS.some((f) => !(h.weights[f.key] > 0))) return null;
+  const sumW = FACTORS.reduce((a, f) => a + h.weights[f.key], 0);
+  const scale = 100 / (5 * sumW); // a perfect 5 on everything = 100 points
+  const total = FACTORS.reduce((a, f) => a + got.get(f.key)! * h.weights[f.key] * scale, 0);
   if (Math.abs(total - h.score) > 1) return null;
   let at = 0;
   return FACTORS.map((f) => {
-    const pts = Math.round(got.get(f.key)! * f.w * 10) / 10, len = (pts / (5 * 20)) * CIRC, out = { ...f, rate: got.get(f.key)!, pts, max: 5 * f.w, len, at };
+    const w = h.weights[f.key], pts = got.get(f.key)! * w * scale, max = 5 * w * scale, len = pts;
+    const out = { ...f, pts: r1(pts), max: r1(max), len, at };
     at += len;
     return out;
   });
@@ -133,7 +136,7 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
                       <span class="hscore-bar" aria-hidden="true"><i style={`width:${Math.min(100, (h.score / MAX) * 100).toFixed(1)}%`}></i></span>
                     </div>
                   ); })()}
-                  <p class="hd-note">Each factor is scored 1 to 5, then multiplied by its weight. Colored slices are points earned; gray is points lost.</p>
+                  <p class="hd-note">Each factor is scored 1 to 5, then weighted by importance. Colored slices are points earned; gray is points lost.</p>
 
                   <dl class="hfacts">
                     {[['To venue', h.toVenue], ['To airport', h.toAirport], ['Price per night', h.price], ['Guest rating', h.rating]].map(([k, v]) => (
