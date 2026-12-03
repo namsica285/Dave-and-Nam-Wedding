@@ -152,7 +152,7 @@ try{if(localStorage.getItem('pl-hide-budget')==='1')document.documentElement.cla
   // Hide or show the budget numbers (Today card, Budget tab summary). Remembered on this phone only.
   const syncBhide = () => {
     const on = document.documentElement.classList.contains('pl-bhide');
-    document.querySelectorAll('.js-bhide').forEach((x) => { x.setAttribute('aria-expanded', String(!on)); x.textContent = on ? 'Show' : 'Hide'; });
+    document.querySelectorAll('.js-bhide').forEach((x) => { x.setAttribute('aria-expanded', String(!on)); x.textContent = on ? 'Show budget' : 'Hide budget'; });
   };
   syncBhide();
   document.addEventListener('click', (e) => {

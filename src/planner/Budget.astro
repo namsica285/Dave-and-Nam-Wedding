@@ -45,17 +45,21 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
   ) : (
     <>
       <section class="pl-section" aria-labelledby="bsum-h">
-        <h2 id="bsum-h">Summary <span class="h-acts"><button type="button" class="bhide-btn js-bhide" aria-expanded="true" aria-controls="bsum-body">Hide</button></span></h2>
-        <p class="card bhidden" role="status">Budget hidden. Tap Show to see it.</p>
-        <div class="card bmask" id="bsum-body">
-          <div class="card-head">
-            <p class="card-title">{usd(m.planned)} planned</p>
-            {over > 0
-              ? <span class="chip chip-orange">! {usd(over)} over target</span>
-              : <span class="chip chip-blue">✓ {usd(-over)} under target</span>}
+        <div class="card bcard">
+          <div class="bcard-head">
+            <h2 id="bsum-h">Summary</h2>
+            <button type="button" class="bhide-btn js-bhide" aria-expanded="true" aria-controls="bsum-body">Hide budget</button>
           </div>
-          <BudgetBar planned={m.planned} paid={m.paid} target={m.target} ceiling={m.ceiling} />
-          <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
+          <div class="bmask" id="bsum-body">
+            <div class="card-head">
+              <p class="card-title">{usd(m.planned)} planned</p>
+              {over > 0
+                ? <span class="chip chip-orange">! {usd(over)} over target</span>
+                : <span class="chip chip-blue">✓ {usd(-over)} under target</span>}
+            </div>
+            <BudgetBar planned={m.planned} paid={m.paid} target={m.target} ceiling={m.ceiling} />
+            <p class="card-meta"><span><strong class="js-paid-total" data-v={m.paid}>{usd(m.paid)}</strong> paid so far</span><span>{usd(m.ceiling - m.planned)} left under the ceiling</span></p>
+          </div>
         </div>
         <div class="money-actions">
           {cats.length > 0 && <button type="button" class="pbtn js-open-pay">Log a payment</button>}
