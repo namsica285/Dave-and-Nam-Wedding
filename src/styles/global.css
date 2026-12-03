@@ -18,13 +18,19 @@ img{max-width:100%;height:auto;display:block}
 /* the tile starts and ends on the same color and moves exactly one tile: a seamless loop */
 @keyframes foil-glint{to{background-position:480px 0}}
 
+/* Small labels are spaced capitals in English. Vietnamese capitals stack their accents (Ệ, Ở, Ộ) and get hard to read,
+   so Vietnamese text keeps its normal letter case and nearly normal spacing. Components opt in with
+   text-transform:var(--caps,uppercase) and letter-spacing:calc(<em> * var(--caps-track,1)). */
+:lang(en){--caps:uppercase;--caps-track:1}
+:lang(vi){--caps:none;--caps-track:.12}
+
 /* bilingual heading: both languages always visible */
 .bi{display:grid;gap:.15em}
 .bi .vi{font-size:max(1.0625rem,.72em);color:var(--copper-ink);font-weight:500;letter-spacing:0}
 .bi.on-dark .vi{color:var(--copper-light)}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85rem 1.75rem;border-radius:999px;border:1.5px solid var(--btn-line,var(--green));background:transparent;color:var(--btn-fg,var(--green));font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85rem 1.75rem;border-radius:999px;border:1.5px solid var(--btn-line,var(--green));background:transparent;color:var(--btn-fg,var(--green));font:600 var(--step-label)/1.2 var(--font-body);letter-spacing:calc(.1em * var(--caps-track,1));text-transform:var(--caps,uppercase);text-decoration:none;cursor:pointer;transition:transform var(--dur-fast) var(--ease-out),background-color var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out)}
 .btn:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.btn:hover{background:var(--btn-fg,var(--green));color:var(--btn-bg,var(--ivory))}
   .stage-dark .btn:hover{color:var(--green)}}
@@ -54,3 +60,12 @@ body.tone-night footer .meta{color:var(--copper-light)}
 /* pages with the skyline progress strip: the sticky header is taller, so anchors land lower */
 body.has-progress{scroll-padding-top:8rem}
 html:has(body.has-progress){scroll-padding-top:8rem}
+
+/* form errors sit on the box that needs fixing: deep amber outline and soft halo, then the message right under it
+   with a small "!" badge. Amber plus a shape plus words, never red, so it reads for colour-blind guests too.
+   The message fades in slowly; nothing shakes or flashes. */
+:is(input,textarea,select)[aria-invalid="true"]{border-color:var(--amber)!important;border-width:2px!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 14%,transparent)}
+fieldset[aria-invalid="true"] .choice span{border-color:var(--amber)}
+.field-err,.form-err:not(:empty){display:flex;gap:.55rem;align-items:flex-start;margin:.55rem 0 0;color:var(--amber);font-weight:600;font-size:var(--step--1);line-height:1.45;animation:err-in .3s var(--ease-out) both}
+.field-err::before,.form-err:not(:empty)::before{content:"!";flex:none;display:grid;place-items:center;width:1.4em;height:1.4em;margin-top:.03em;border-radius:50%;background:var(--amber);color:#FBFAF4;font-size:.85em;font-weight:700}
+@keyframes err-in{from{opacity:0}}

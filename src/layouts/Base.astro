@@ -8,7 +8,7 @@ import { ui, type Locale } from '../i18n/ui';
 interface Props { lang: Locale; title: string; page?: string; description?: string; night?: boolean; progress?: boolean; minimalHeader?: boolean }
 const { lang, title, page = '', night = false, progress = false, minimalHeader = false, description: desc } = Astro.props;
 const t = ui[lang];
-const description = desc ?? (lang === 'vi' ? 'Nam và Dave, ngày 18 tháng 2, 2028, Tucson, Arizona' : 'Dave & Nam, February 18, 2028, Tucson, Arizona');
+const description = desc ?? (lang === 'vi' ? 'Nam và Dave, ngày 18 tháng 2 năm 2028, Tucson, Arizona' : 'Dave & Nam, February 18, 2028, Tucson, Arizona');
 // link previews need a full address: the Vercel preview URL until the real domain is connected
 const host = process.env.VERCEL_ENV === 'production' || !process.env.VERCEL_BRANCH_URL ? Astro.site!.origin : `https://${process.env.VERCEL_BRANCH_URL}`;
 const og = `${host}/og.jpg`;

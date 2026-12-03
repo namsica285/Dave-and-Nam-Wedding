@@ -4,12 +4,12 @@
 export const event = {
   tentative: true,
   dateISO: '2028-02-18',
-  date: { en: 'Friday, February 18, 2028', vi: 'Thứ Sáu, ngày 18 tháng 2, 2028' },
+  date: { en: 'Friday, February 18, 2028', vi: 'Thứ Sáu, ngày 18 tháng 2 năm 2028' },
   venue: 'The Buttes at Reflections',
   place: 'Tucson, Arizona',
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=9800+N+Oracle+Rd,+Tucson,+AZ+85704',
   sunset: { en: 'Sunset, about 6:11 PM', vi: 'Hoàng hôn, khoảng 6:11 chiều' },
-  rsvpBy: { en: 'Please reply by November 25, 2027', vi: 'Vui lòng hồi âm trước ngày 25 tháng 11, 2027' },
+  rsvpBy: { en: 'Please reply by November 25, 2027', vi: 'Vui lòng hồi âm trước ngày 25 tháng 11 năm 2027' },
   // Order of ceremony (the tea ceremony is held privately at home the day before)
   ceremony: [
     { en: 'Prelude', vi: 'Dạo Đầu' },

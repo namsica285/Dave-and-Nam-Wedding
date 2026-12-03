@@ -23,6 +23,7 @@ const set = async (r: [number, number], widths: number[]) => (await Promise.all(
 const phoneR: [number, number] = kind === 'plate' ? [4, 3] : ratio;
 const wideR: [number, number] = kind === 'plate' ? [21, 9] : ratio;
 const credit = lang === 'en' ? 'Photo' : 'Ảnh';
+const on = lang === 'en' ? 'on' : 'trên';
 const wideSet = kind === 'plate' ? await set(wideR, [1200, 1600, 2200]) : '';
 const phoneSet = await set(phoneR, kind === 'plate' ? [600, 900, 1200] : [500, 800, 1100]);
 const fallback = await local(kind === 'plate' ? 900 : 800, phoneR);
@@ -43,7 +44,7 @@ const fallback = await local(kind === 'plate' ? 900 : 800, phoneR);
   </div>
   <figcaption>
     <span class="cap">{photo.cap[lang]}</span>
-    <span class="credit">{credit}: <a href={photo.profile + utm} target="_blank" rel="noopener">{photo.by}</a> / <a href={photo.page + utm} target="_blank" rel="noopener">Unsplash</a></span>
+    <span class="credit">{credit}: <a href={photo.profile + utm} target="_blank" rel="noopener">{photo.by}</a> {on} <a href={photo.page + utm} target="_blank" rel="noopener">Unsplash</a></span>
   </figcaption>
 </figure>
 
@@ -58,10 +59,12 @@ const fallback = await local(kind === 'plate' ? 900 : 800, phoneR);
     img{animation:photo-in 1.4s cubic-bezier(.25,.1,.25,1) both}
     @keyframes photo-in{from{opacity:0}to{opacity:1}}
   }
-  figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.15rem 1.25rem;font-size:var(--step--1);line-height:1.45}
+  figcaption{display:grid;gap:.2rem;font-size:var(--step--1);line-height:1.45}
   .cap{font-family:var(--font-display);font-style:italic;color:var(--copper-ink)}
-  .credit{font-size:.82em;letter-spacing:.02em;color:var(--muted)}
-  .credit a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+  /* the credit is required, so it is set as readable as the rest of the page (about 15-16px), each link with a 24px+ tap area */
+  .credit{color:var(--muted)}
+  .credit a{color:var(--copper-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;display:inline-block;padding-block:.4rem;margin-block:-.4rem}
+  .dark .credit a{color:#E6C3A5}
   .dark .cap{color:#E6C3A5}
   .dark .credit{color:color-mix(in srgb,var(--ivory) 72%,transparent)}
   .inset{max-width:34rem}

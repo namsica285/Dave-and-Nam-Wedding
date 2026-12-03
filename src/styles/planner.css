@@ -262,3 +262,10 @@ ul.tiles.diet{grid-template-columns:repeat(3,1fr)}
 .sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet .two>div{display:grid;gap:6px}
 .sheet input:disabled{background:var(--pl-gray-soft);color:var(--pl-muted)}
+
+/* Home Screen lock: a solid cover shown the moment the app is left, until the sign-in page takes over */
+.pl-lock{display:none;position:fixed;inset:0;z-index:200;background:var(--green);color:var(--ivory);place-items:center;text-align:center;padding:24px}
+html.pl-cover .pl-lock{display:grid}
+.pl-lock p{margin:0;max-width:none}
+.pl-lock-brand{font-family:var(--font-display);font-size:1.8rem}
+.pl-lock-msg{margin-top:8px!important;font-size:1rem}

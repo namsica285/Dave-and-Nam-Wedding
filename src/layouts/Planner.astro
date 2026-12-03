@@ -31,8 +31,64 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
     <meta name="apple-mobile-web-app-title" content="D&N Planner" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    {!bare && <script is:inline>
+(function () {
+  // Home Screen app only: whenever the app is left, the planner locks. The session is ended on the server and the
+  // next time the app opens it asks for Face ID (or Google) again. In a normal browser tab nothing here runs.
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (!standalone) return;
+  var AWAY = 'pl_away', NAV = 'pl_nav', hold = 0, left = false, root = document.documentElement;
+  function get(s, k) { try { return s.getItem(k); } catch (e) { return null; } }
+  function set(s, k, v) { try { s.setItem(k, v); } catch (e) {} }
+  function del(s, k) { try { s.removeItem(k); } catch (e) {} }
+  function mark() { set(sessionStorage, NAV, String(Date.now())); }
+  function recentNav() { var t = Number(get(sessionStorage, NAV)); return t > 0 && Date.now() - t < 15000; }
+  function cover() { root.classList.add('pl-cover'); }
+  function back() {
+    if (!get(localStorage, AWAY)) return;
+    cover();
+    fetch('/api/planner/auth/lock/', { method: 'POST', credentials: 'same-origin', keepalive: true })
+      .then(function (r) { return r.ok; }, function () { return false; })
+      .then(function (ok) {
+        if (ok) { location.replace('/planner/sign-in/?e=locked'); return; }
+        var m = document.querySelector('.pl-lock-msg');
+        if (m) m.textContent = 'Locked. Check your connection, then reopen the app.';
+      });
+  }
+  function leave() {
+    if (hold > 0 || left || recentNav()) return;
+    left = true;
+    set(localStorage, AWAY, String(Date.now()));
+    cover();
+    try { navigator.sendBeacon('/api/planner/auth/lock/'); } catch (e) {}
+  }
+  // Moving around inside the planner (tabs, links, forms, a reload after saving) is not leaving it.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (a && a.origin === location.origin && a.pathname.indexOf('/planner') === 0) mark();
+  }, true);
+  document.addEventListener('submit', mark, true);
+  window.plNav = mark;
+  // The Face ID prompt is a system sheet over the app; it is not leaving either.
+  addEventListener('pl:hold', function () { hold++; });
+  addEventListener('pl:release', function () { hold = Math.max(0, hold - 1); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave(); else back(); });
+  addEventListener('pagehide', leave);
+  addEventListener('pageshow', function (e) { if (e.persisted) back(); });
+  del(sessionStorage, NAV); // the page we came from has already used its marker
+  back();                   // opened again after leaving? lock before anything shows
+})();
+</script>}
   </head>
   <body class:list={["planner", { bare }]}>
+    {!bare && (
+      <div class="pl-lock" role="status" aria-live="polite">
+        <div>
+          <p class="pl-lock-brand">Dave &amp; Nam</p>
+          <p class="pl-lock-msg">Locked. Signing you out…</p>
+        </div>
+      </div>
+    )}
     <a class="skip" href="#main">Skip to content</a>
     <header class="pl-top">
       <div class="pl-top-row">
