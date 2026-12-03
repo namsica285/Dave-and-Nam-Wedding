@@ -302,3 +302,8 @@ body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:
 @keyframes pl-vt-out{to{opacity:0}}
 @keyframes pl-vt-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+/* Short notes view: Summary column from the sheet, or the newest note. Full history under Read all notes. */
+.nshort{margin:6px 0 4px;border-left:3px solid var(--pl-blue);padding-left:10px}
+.nshort-label{margin:0!important;font-size:.75rem;font-weight:700;color:var(--pl-blue)}
+.nshort-text{margin:2px 0 0!important;font-size:.92rem;color:var(--pl-ink);overflow-wrap:anywhere}
+.nall{margin:0 0 6px}

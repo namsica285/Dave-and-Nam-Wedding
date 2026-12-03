@@ -53,7 +53,7 @@ const chip = (s: string) => (s === 'Booked' ? 'chip-blue' : 'chip-gray');
           <h2 id={`vg-${grp.id}`}>{grp.title} <span class="h-count">{grp.list.length}{grp.hint ? ` ${grp.hint}` : ''}</span></h2>
           <ul class="vlist">
             {grp.list.map((v) => {
-              const mail = emails(v.contact); const tel = phones(v.contact); const note = firstNote(v.notes);
+              const mail = emails(v.contact); const tel = phones(v.contact); const note = v.summary || firstNote(v.notes);
               return (
                 <li class="card vendor" data-row={v.row} data-name={v.name} data-status={v.status}>
                   <div class="card-head">
@@ -67,14 +67,19 @@ const chip = (s: string) => (s === 'Booked' ? 'chip-blue' : 'chip-gray');
                     <dt hidden={!v.quote}>Quote</dt><dd class="js-f-quote" hidden={!v.quote}>{v.quote}</dd>
                     <dt hidden={!v.deposit}>Deposit</dt><dd class="js-f-deposit" hidden={!v.deposit}>{v.deposit}</dd>
                   </dl>
-                  {note && <p class="card-note js-vnote">{note}</p>}
+                  {note && (
+                    <div class="nshort js-vshort" data-src={v.summary ? 'summary' : 'newest'}>
+                      <p class="nshort-label js-vshort-label">{v.summary ? 'Summary' : 'Newest note'}</p>
+                      <p class="nshort-text js-vnote">{note}</p>
+                    </div>
+                  )}
                   {(tel.length > 0 || mail.length > 0) && (
                     <p class="card-actions">
                       {tel.slice(0, 1).map((p) => <a class="pbtn secondary" href={`tel:${p.replace(/[^\d+]/g, '')}`}>Call {p}</a>)}
                       {mail.slice(0, 1).map((m) => <a class="pbtn secondary" href={`mailto:${m}`}>Email</a>)}
                     </p>
                   )}
-                  {v.notes.split('\n').filter((x) => x.trim()).length > 1 || v.notes.length > 220 ? (
+                  {v.summary || v.notes.split('\n').filter((x) => x.trim()).length > 1 || v.notes.length > 220 ? (
                     <details class="tnotes">
                       <summary>Read all notes</summary>
                       <p class="vall js-vall">{v.notes}</p>
@@ -177,9 +182,15 @@ const chip = (s: string) => (s === 'Booked' ? 'chip-blue' : 'chip-gray');
   });
 
   function showNewest(card: HTMLElement, notes: string) {
-    let n = card.querySelector<HTMLElement>('.js-vnote');
-    if (!n) { n = document.createElement('p'); n.className = 'card-note js-vnote'; card.querySelector('.vfacts')!.after(n); }
-    n.textContent = notes.split('\n')[0];
+    // Same rule as Tasks: a newest-note view shows the new note; a Summary stays but says it's missing the new note.
+    let box = card.querySelector<HTMLElement>('.js-vshort');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'nshort js-vshort'; box.dataset.src = 'newest';
+      box.innerHTML = '<p class="nshort-label js-vshort-label">Newest note</p><p class="nshort-text js-vnote"></p>';
+      card.querySelector('.vfacts')!.after(box);
+    }
+    if (box.dataset.src === 'newest') box.querySelector('.js-vnote')!.textContent = notes.split('\n')[0];
+    else box.querySelector('.js-vshort-label')!.textContent = 'Summary (doesn’t include the newest note yet)';
     card.querySelectorAll<HTMLElement>('.js-vall').forEach((a) => (a.textContent = notes));
   }
 

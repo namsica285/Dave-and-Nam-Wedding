@@ -13,7 +13,7 @@ export const TASK_STATUSES = ['To do', 'In progress', 'Done'] as const;
 export const BUDGET_STATUSES = ['Estimate', 'Quoted', 'Booked', 'Paid in full'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-export type Task = { row: number; phase: string; task: string; due: string | null; owner: string; status: string; notes: string };
+export type Task = { row: number; phase: string; task: string; due: string | null; owner: string; status: string; notes: string; summary?: string };
 export type BudgetLine = {
   row: number; category: string; item: string; planned: number; paid: number; status: string; notes: string;
   estimate: number; quote: number; due: string | null;
@@ -46,6 +46,14 @@ export function colLetter(i: number): string {
   return s;
 }
 
+/** The optional "Summary" column (filled by Gemini's =AI() or by hand). Missing column, blanks, errors and
+ *  still-generating cells and "No notes yet" all count as no summary, so the planner falls back to the newest note. */
+function summaryAt(header: unknown[], r: unknown[]): string {
+  const i = header.map((x) => str(x).toLowerCase()).indexOf('summary');
+  const v = i < 0 ? '' : str(r[i]);
+  return !v || v.startsWith('#') || /^(loading|generating|no notes yet)/i.test(v) ? '' : v;
+}
+
 function headerIndex(header: unknown[], names: string[]): Record<string, number> {
   const h = header.map((x) => str(x).toLowerCase());
   const out: Record<string, number> = {};
@@ -71,7 +79,7 @@ function toTasks(rows: unknown[][]): Task[] {
   const [header = [], ...body] = rows;
   const c = headerIndex(header, TASK_COLS);
   return body
-    .map((r, i) => ({ row: i + 2, phase: str(r[c.Phase]), task: str(r[c.Task]), due: serialToIso(r[c.Due]), owner: str(r[c.Owner]), status: str(r[c.Status]) || 'To do', notes: str(r[c.Notes]) }))
+    .map((r, i) => ({ row: i + 2, phase: str(r[c.Phase]), task: str(r[c.Task]), due: serialToIso(r[c.Due]), owner: str(r[c.Owner]), status: str(r[c.Status]) || 'To do', notes: str(r[c.Notes]), summary: summaryAt(header, r) }))
     .filter((t) => t.task);
 }
 const BUDGET_EDIT_COLS = ['Category', 'Item', 'Estimate ($)', 'Quote ($)', 'Planned ($)', 'Paid ($)', 'Status', 'Due', 'Notes'];
@@ -196,7 +204,7 @@ export async function logPayment(row: number, item: string, who: string, amount:
 // above the older ones there (Timeline and Budget notes add at the bottom, as those tabs already do).
 export const VENDOR_STATUSES = ['Researching', 'Contacted', 'Quoted', 'Booked', 'Not needed'] as const;
 export type VendorStatus = (typeof VENDOR_STATUSES)[number];
-export type Vendor = { row: number; category: string; name: string; status: string; quote: string; deposit: string; contact: string; notes: string };
+export type Vendor = { row: number; category: string; name: string; status: string; quote: string; deposit: string; contact: string; notes: string; summary?: string };
 const VD = 'Vendors';
 const VENDOR_COLS = ['Category', 'Name', 'Status', 'Quote ($)', 'Deposit due', 'Contact', 'Notes'];
 
@@ -207,7 +215,7 @@ export async function readVendors(): Promise<Vendor[]> {
   return body
     .map((r, i) => ({
       row: i + 2, category: str(r[c.Category]), name: str(r[c.Name]), status: str(r[c.Status]),
-      quote: str(r[c['Quote ($)']]), deposit: str(r[c['Deposit due']]), contact: str(r[c.Contact]), notes: str(r[c.Notes]),
+      quote: str(r[c['Quote ($)']]), deposit: str(r[c['Deposit due']]), contact: str(r[c.Contact]), notes: str(r[c.Notes]), summary: summaryAt(header, r),
     }))
     .filter((v) => v.name || v.category);
 }

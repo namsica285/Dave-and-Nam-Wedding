@@ -16,6 +16,10 @@ const dueText = !t.due ? 'No due date'
   : relative ? `${fmt(t.due)} · in ${d} ${d === 1 ? 'day' : 'days'}` : fmt(t.due);
 const lines = t.notes.split('\n').map((s) => s.trim()).filter(Boolean);
 const noteCount = lines.length;
+// Tapping "N notes" shows a short version first: the sheet's Summary column, or the newest note when there is none.
+// Timeline notes add at the bottom, so the newest is the last line. The full history sits under Read all notes.
+const short = t.summary || lines[lines.length - 1] || '';
+const shortLabel = t.summary ? 'Summary' : 'Newest note';
 ---
 <li class:list={['trow task', { 'is-done': done }]} data-row={t.row} data-task={t.task} data-status={t.status} data-prev={done ? 'To do' : t.status} data-due={t.due ?? ''}>
   <button type="button" class="tcheck js-complete" aria-pressed={done ? 'true' : 'false'} aria-label={`Complete task: ${t.task}`}>
@@ -35,7 +39,14 @@ const noteCount = lines.length;
     {notes && (
       <details class="tnotes">
         <summary><span class="js-note-count">{noteCount === 0 ? 'Add a note' : `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`}</span></summary>
-        <ul class="note-list js-note-list">{lines.map((l) => <li>{l}</li>)}</ul>
+        <div class="nshort js-nshort" data-src={t.summary ? 'summary' : 'newest'} hidden={!short}>
+          <p class="nshort-label js-nshort-label">{shortLabel}</p>
+          <p class="nshort-text js-nshort-text">{short}</p>
+        </div>
+        <details class="tnotes nall js-nall" hidden={noteCount < 2 && !t.summary}>
+          <summary>Read all notes</summary>
+          <ul class="note-list js-note-list">{lines.map((l) => <li>{l}</li>)}</ul>
+        </details>
         <form class="js-note-form">
           <label for={`note-${t.row}`}>New note</label>
           <textarea id={`note-${t.row}`} name="note" rows="2" maxlength="500"></textarea>
@@ -135,12 +146,23 @@ const noteCount = lines.length;
   }
   function addNoteLine(row: HTMLElement, notes?: string) {
     if (!notes) return;
+    showNewNote(row, notes.split('\n').filter(Boolean).pop()!);
+  }
+  // A new note joins the full list. If the short view is the newest note, it becomes the new one; if it is the
+  // sheet's Summary, the label says the summary doesn't include it yet (Gemini refreshes in the sheet, not here).
+  function showNewNote(row: HTMLElement, line: string) {
     const list = row.querySelector<HTMLElement>('.js-note-list')!;
     const li = document.createElement('li');
-    li.textContent = notes.split('\n').filter(Boolean).pop()!;
+    li.textContent = line;
     list.append(li);
     const n = list.children.length;
     row.querySelector('.js-note-count')!.textContent = `${n} ${n === 1 ? 'note' : 'notes'}`;
+    const short = row.querySelector<HTMLElement>('.js-nshort')!;
+    short.hidden = false;
+    if (short.dataset.src === 'newest') row.querySelector('.js-nshort-text')!.textContent = line;
+    else row.querySelector('.js-nshort-label')!.textContent = 'Summary (doesn’t include your new note yet)';
+    const all = row.querySelector<HTMLElement>('.js-nall')!;
+    if (n > 1 || short.dataset.src === 'summary') all.hidden = false;
   }
 
   // On the Tasks screen, move the row to its new month group right away (and keep each group sorted by date).
@@ -208,12 +230,7 @@ const noteCount = lines.length;
       const res = await save(row, { action: 'note', note: text });
       btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'Save note';
       if (!res.ok) { rowMsg(row, `! ${errText(res.error)}`); box.focus(); return; }
-      const list = row.querySelector<HTMLElement>('.js-note-list')!;
-      const li = document.createElement('li');
-      li.textContent = res.notes ? res.notes.split('\n').filter(Boolean).pop()! : text;
-      list.append(li);
-      const n = list.children.length;
-      row.querySelector('.js-note-count')!.textContent = `${n} ${n === 1 ? 'note' : 'notes'}`;
+      showNewNote(row, res.notes ? res.notes.split('\n').filter(Boolean).pop()! : text);
       box.value = '';
       rowMsg(row, '');
       showToast(res.practice ? 'Practice only: note not saved.' : '✓ Note saved.');
