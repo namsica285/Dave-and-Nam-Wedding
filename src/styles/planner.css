@@ -286,3 +286,8 @@ body.planner{overscroll-behavior-y:contain}
 .pl-ptr.is-busy .pl-ptr-icon{animation:pl-spin .8s linear infinite}
 @keyframes pl-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pl-ptr.is-busy .pl-ptr-icon{animation:none}.pl-ptr-icon{transition:none}}
+/* Short notes view: Summary column from the sheet, or the newest note. Full history under Read all notes. */
+.nshort{margin:6px 0 4px;border-left:3px solid var(--pl-blue);padding-left:10px}
+.nshort-label{margin:0!important;font-size:.75rem;font-weight:700;color:var(--pl-blue)}
+.nshort-text{margin:2px 0 0!important;font-size:.92rem;color:var(--pl-ink);overflow-wrap:anywhere}
+.nall{margin:0 0 6px}
