@@ -4,6 +4,7 @@
 // Cells the research could not verify ("not verified", "estimate") are marked so they are never read as facts.
 import Planner from '../layouts/Planner.astro';
 import { loadHotels, type HotelData, type Hotel } from '../lib/planner/data';
+import { placeFor, VENUE } from '../lib/planner/hotelPlaces';
 import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
 
 export const prerender = false;
@@ -60,6 +61,11 @@ function slices(h: Hotel) {
     return out;
   });
 }
+// Map pins: each hotel that has a known place, plus the venue. Coordinates the research pages gave are used as-is;
+// the rest are looked up in the browser (see the script at the bottom).
+const pins = hotels.flatMap((h) => { const pl = placeFor(h.name); return pl ? [{ id: pl.key, rank: h.rank, name: short(h.name), score: h.score, max: h.scoreMax, address: pl.address, lat: pl.lat ?? null, lng: pl.lng ?? null }] : []; });
+const unpinned = hotels.filter((h) => !placeFor(h.name)).map((h) => short(h.name));
+const mapData = JSON.stringify({ venue: { address: VENUE.address }, pins });
 const slug = (h: Hotel) => `hotel-${h.rank}`;
 ---
 <Planner title="Hotels" tab="hotels" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
@@ -74,6 +80,20 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
   ) : (
     <>
       <p class="h-lede">Ranked for the wedding at The Buttes, weighing the drive to the venue and the airport most.</p>
+
+      <section class="pl-section" aria-labelledby="map-h">
+        <h2 id="map-h">Where they are</h2>
+        <div class="card hmap-card">
+          <div id="hmap" class="hmap" data-map={mapData} role="region" aria-label="Map of the hotels and the venue. The comparison table below lists the same drive times."></div>
+          <p class="hmap-msg" id="hmap-msg" role="status">Loading the map…</p>
+          <ul class="hmap-leg" aria-label="Map key">
+            <li><i class="hpin top">1</i> Top 5 hotel (number = rank)</li>
+            <li><i class="hpin out">6</i> Just outside the top 5</li>
+            <li><i class="hpin venue">★</i> The Buttes (venue)</li>
+          </ul>
+          {unpinned.length > 0 && <p class="hmap-note">Not on the map yet: {unpinned.join(', ')}.</p>}
+        </div>
+      </section>
 
       <section class="pl-section" aria-labelledby="cmp-h">
         <h2 id="cmp-h">Compare at a glance</h2>
@@ -170,3 +190,72 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
     </>
   )}
 </Planner>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  type Pin = { id: string; rank: number; name: string; score: number; max: number; address: string; lat: number | null; lng: number | null };
+  const el = document.getElementById('hmap');
+  const msg = document.getElementById('hmap-msg');
+  if (el && msg) {
+    const data = JSON.parse(el.dataset.map || '{}') as { venue: { address: string }; pins: Pin[] };
+    const say = (t: string) => { msg.textContent = t; msg.hidden = !t; };
+
+    // Addresses without known coordinates are looked up once (OpenStreetMap's free search) and remembered on this phone.
+    const KEY = 'pl-geo-v1';
+    let cache: Record<string, [number, number]> = {};
+    try { cache = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* ignore */ }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* ignore */ } };
+    const geocode = async (address: string): Promise<[number, number] | null> => {
+      if (cache[address]) return cache[address];
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`, { headers: { Accept: 'application/json' } });
+        const j = (await r.json()) as { lat: string; lon: string }[];
+        if (!j[0]) return null;
+        const pt: [number, number] = [Number(j[0].lat), Number(j[0].lon)];
+        if (!Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return null;
+        cache[address] = pt; save();
+        return pt;
+      } catch { return null; }
+    };
+
+    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true }).setView([32.35, -110.95], 10);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+    const icon = (cls: string, text: string) => L.divIcon({ className: 'hpin-wrap', html: `<span class="hpin ${cls}" aria-hidden="true">${text}</span>`, iconSize: [42, 42], iconAnchor: [21, 21], popupAnchor: [0, -18], tooltipAnchor: [0, -18] });
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+
+    (async () => {
+      const bounds: [number, number][] = [];
+      const missing: string[] = [];
+      const places = [{ id: 'venue', address: data.venue.address, lat: null as number | null, lng: null as number | null }, ...data.pins];
+      let first = true;
+      const pts = new Map<string, [number, number]>();
+      for (const p of places) {
+        if (p.lat != null && p.lng != null) { pts.set(p.id, [p.lat, p.lng]); continue; }
+        if (!first && !cache[p.address]) await new Promise((r) => setTimeout(r, 1100)); // be polite to the free service
+        first = false;
+        const pt = await geocode(p.address);
+        if (pt) pts.set(p.id, pt); else missing.push(p.id === 'venue' ? 'the venue' : (data.pins.find((x) => x.id === p.id)?.name ?? p.id));
+      }
+      const v = pts.get('venue');
+      if (v) {
+        L.marker(v, { icon: icon('venue', '★'), keyboard: true, title: 'The Buttes (venue)', zIndexOffset: -500 }).addTo(map).bindPopup('<b>The Buttes at Reflections</b><br>The wedding venue');
+        bounds.push(v);
+      }
+      for (const p of data.pins) {
+        const pt = pts.get(p.id);
+        if (!pt) continue;
+        L.marker(pt, { icon: icon(p.rank <= 5 ? 'top' : 'out', String(p.rank)), keyboard: true, title: `${p.rank}. ${p.name}` }).addTo(map)
+          .bindPopup(`<b>${p.rank}. ${esc(p.name)}</b><br>Score ${p.score} of ${p.max}<br><a href="#hotel-${p.rank}">See details</a>`);
+        bounds.push(pt);
+      }
+      if (bounds.length > 1) map.fitBounds(bounds, { padding: [28, 28] });
+      else if (bounds.length === 1) map.setView(bounds[0], 13);
+      say(missing.length ? `Couldn't place on the map: ${missing.join(', ')}.` : '');
+      if (!bounds.length) say("The map couldn't load. The table below has the drive times.");
+    })();
+    setTimeout(() => map.invalidateSize(), 200);
+  }
+</script>

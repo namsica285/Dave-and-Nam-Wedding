@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://images.unsplash.com https://assets.hiltonstatic.com https://www.hilton.com https://cache.marriott.com https://digital.ihg.com https://www.wyndhamhotels.com", "font-src 'self' data:", "connect-src 'self'",
+    "img-src 'self' data: blob: https://images.unsplash.com https://assets.hiltonstatic.com https://www.hilton.com https://cache.marriott.com https://digital.ihg.com https://www.wyndhamhotels.com https://tile.openstreetmap.org", "font-src 'self' data:", "connect-src 'self' https://nominatim.openstreetmap.org",
     "manifest-src 'self'", "media-src 'self'", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'",
     "form-action 'self'", "frame-ancestors 'none'", 'upgrade-insecure-requests',
   ].join('; '),
