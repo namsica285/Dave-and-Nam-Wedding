@@ -29,6 +29,34 @@ const mins = (s: string) => {
   return m ? `${m[1]} min` : '–';
 };
 const unsure = (s: string) => /not verified|estimate/i.test(s);
+// Score donut: the "Score breakdown" cell reads like "Venue access 5, Airport 3, Rating 3.8, ...". Each factor is scored 1 to 5 and
+// multiplied by its weight (the weights add up to 20, so a perfect 5 everywhere is 100). Slice size = points that factor added.
+// If the cell can't be read, or its points don't add up to the shown score, no donut is drawn and the plain bar is kept.
+const FACTORS = [
+  { key: 'venue', name: 'Venue access', w: 8, color: '#1D5AA6' },
+  { key: 'airport', name: 'Airport', w: 4, color: '#C25E00' },
+  { key: 'rating', name: 'Guest rating', w: 3, color: '#6A4127' },
+  { key: 'afford', name: 'Affordability', w: 2, color: '#7FA7D6' },
+  { key: 'explor', name: 'Exploring Tucson', w: 2, color: '#D9A441' },
+  { key: 'value', name: 'Value, comfort', w: 1, color: '#24342A' },
+];
+const CIRC = 100;
+function slices(h: Hotel) {
+  const got = new Map<string, number>();
+  for (const m of h.breakdown.matchAll(/([A-Za-z][A-Za-z ]*?)\s+(\d+(?:\.\d+)?)/g)) {
+    const f = FACTORS.find((x) => m[1].toLowerCase().includes(x.key));
+    if (f) got.set(f.key, Math.min(5, Number(m[2])));
+  }
+  if (got.size !== FACTORS.length) return null;
+  const total = FACTORS.reduce((a, f) => a + got.get(f.key)! * f.w, 0);
+  if (Math.abs(total - h.score) > 1) return null;
+  let at = 0;
+  return FACTORS.map((f) => {
+    const pts = Math.round(got.get(f.key)! * f.w * 10) / 10, len = (pts / (5 * 20)) * CIRC, out = { ...f, rate: got.get(f.key)!, pts, max: 5 * f.w, len, at };
+    at += len;
+    return out;
+  });
+}
 const slug = (h: Hotel) => `hotel-${h.rank}`;
 ---
 <Planner title="Hotels" tab="hotels" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
@@ -84,10 +112,28 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
                     </div>
                   </div>
 
-                  <div class="hscore">
-                    <span class="hscore-n"><b>{h.score}</b> of {MAX}</span>
-                    <span class="hscore-bar" aria-hidden="true"><i style={`width:${Math.min(100, (h.score / MAX) * 100).toFixed(1)}%`}></i></span>
-                  </div>
+                  {(() => { const sl = slices(h); return sl ? (
+                    <div class="hdonut">
+                      <div class="dn-ring hd-ring" role="img" aria-label={`Score ${h.score} out of 100. ${sl.map((x) => `${x.name} ${x.pts} of ${x.max}`).join(', ')}.`}>
+                        <svg viewBox="0 0 36 36" aria-hidden="true">
+                          <circle class="dn-track" cx="18" cy="18" r="15.9155" />
+                          {sl.map((x) => <circle class="hd-seg" cx="18" cy="18" r="15.9155" pathLength="100" stroke={x.color} stroke-dasharray={`${Math.max(0, x.len - 0.7).toFixed(2)} 100`} stroke-dashoffset={(-x.at).toFixed(2)} />)}
+                        </svg>
+                        <span class="dn-n">{h.score}</span>
+                      </div>
+                      <ul class="hd-leg">
+                        {sl.map((x) => (
+                          <li><i style={`background:${x.color}`} aria-hidden="true"></i><span class="hd-name">{x.name}</span><span class="hd-pts"><b>{x.pts}</b> of {x.max}</span></li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <div class="hscore">
+                      <span class="hscore-n"><b>{h.score}</b> of {MAX}</span>
+                      <span class="hscore-bar" aria-hidden="true"><i style={`width:${Math.min(100, (h.score / MAX) * 100).toFixed(1)}%`}></i></span>
+                    </div>
+                  ); })()}
+                  <p class="hd-note">Each factor is scored 1 to 5, then multiplied by its weight. Colored slices are points earned; gray is points lost.</p>
 
                   <dl class="hfacts">
                     {[['To venue', h.toVenue], ['To airport', h.toAirport], ['Price per night', h.price], ['Guest rating', h.rating]].map(([k, v]) => (
