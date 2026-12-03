@@ -20,10 +20,6 @@ catch (e) { console.error('planner guests', (e as Error).message); }
 const groups = data?.groups ?? [];
 const sum = (k: 'count' | 'onList' | 'wontGo' | 'kids' | 'tentative' | 'halal' | 'vegan' | 'glutenFree') => groups.reduce((s, x) => s + x[k], 0);
 const expected = sum('count');
-const sides = [...new Set(groups.map((x) => x.side || 'Other'))]
-  .map((s) => ({ name: s, count: groups.filter((x) => (x.side || 'Other') === s).reduce((t, x) => t + x.count, 0) }))
-  .sort((a, b) => b.count - a.count);
-const max = Math.max(1, ...sides.map((s) => s.count));
 const onList = sum('onList');
 const confirmed = data?.glance.guestsConfirmed ?? 0;
 const kids = sum('kids');
@@ -33,7 +29,7 @@ const scale = Math.max(1, onList, expected);
 const pct = (n: number) => `${Math.min(100, (n / scale) * 100).toFixed(1)}%`;
 const ladder = [
   { name: 'On invite list', n: onList, cls: 'l-list' },
-  { name: 'Won’t come', n: wontGo, cls: 'l-no' },
+  { name: 'Probably won’t come', n: wontGo, cls: 'l-no' },
   ...(tentative > 0 ? [{ name: 'Tentative', n: tentative, cls: 'l-tent' }] : []),
   { name: 'Expected', n: expected, cls: 'l-exp' },
   { name: 'Confirmed', n: confirmed, cls: 'l-conf' },
@@ -75,19 +71,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
             </ul>
           </div>
         </div>
-      </section>
-
-      <section class="pl-section" aria-labelledby="side-h">
-        <h2 id="side-h">By side <span class="h-count">guests expected</span></h2>
-        <ul class="sides">
-          {sides.map((s) => (
-            <li>
-              <span class="side-name">{s.name}</span>
-              <span class="side-bar" aria-hidden="true"><i style={`width:${((s.count / max) * 100).toFixed(1)}%`}></i></span>
-              <b class="side-n">{s.count}</b>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section class="pl-section" aria-labelledby="diet-h">
