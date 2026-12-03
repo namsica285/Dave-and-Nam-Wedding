@@ -289,3 +289,16 @@ body.planner{overscroll-behavior-y:contain}
 body.pl-pulling>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast):not(.skip):not(.pl-lock):not(.sr-only):not(script){transform:translateY(var(--pull-shift,0px))}
 body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:transform .25s ease}
 @media (prefers-reduced-motion:reduce){.pl-ptr.is-busy .pl-ptr-icon{animation:none}body.pl-snap>*{transition:none}}
+
+/* Smooth tab changes: the header and bottom bar stay put while only the page body cross-fades quickly
+   (browsers that support page-to-page view transitions; others just load the page as before). */
+@view-transition{navigation:auto}
+.pl-top{view-transition-name:pl-top}
+.pl-nav{view-transition-name:pl-nav}
+::view-transition-group(pl-top),::view-transition-group(pl-nav){animation:none}
+::view-transition-old(pl-top),::view-transition-new(pl-top),::view-transition-old(pl-nav),::view-transition-new(pl-nav){animation:none}
+::view-transition-old(root){animation:pl-vt-out 120ms ease-out both}
+::view-transition-new(root){animation:pl-vt-in 160ms ease-out both}
+@keyframes pl-vt-out{to{opacity:0}}
+@keyframes pl-vt-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
