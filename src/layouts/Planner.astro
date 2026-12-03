@@ -74,6 +74,10 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
   addEventListener('pl:release', function () { hold = Math.max(0, hold - 1); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave(); else back(); });
   addEventListener('pagehide', leave);
+  // iOS photographs the app for the app switcher the moment it loses focus, often before "hidden" fires.
+  // So cover the screen on blur as well. This only hides the picture; the lock itself still waits for "hidden".
+  addEventListener('blur', function () { if (hold === 0 && !left) cover(); });
+  addEventListener('focus', function () { if (!left && !get(localStorage, AWAY)) root.classList.remove('pl-cover'); });
   addEventListener('pageshow', function (e) { if (e.persisted) back(); });
   del(sessionStorage, NAV); // the page we came from has already used its marker
   back();                   // opened again after leaving? lock before anything shows
