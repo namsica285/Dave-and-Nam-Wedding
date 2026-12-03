@@ -25,7 +25,12 @@ const securityHeaders = {
       const file = new URL('./.vercel/output/config.json', import.meta.url);
       if (!existsSync(file)) return;
       const config = JSON.parse(readFileSync(file, 'utf-8'));
-      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, ...(config.routes || []).filter((r) => !(r.headers && r.headers['X-Frame-Options']))];
+      // Fonts never change under the same name, so the browser keeps them for a year instead of asking again on every
+      // page. Without this, each planner tab briefly drew its text in a stand-in font and then swapped (a visible jiggle).
+      const FONT_CACHE = { src: '^/fonts/(.*)$', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true };
+      const ICON_CACHE = { src: '^/icons/(.*)$', headers: { 'cache-control': 'public, max-age=86400' }, continue: true };
+      const ours = (r) => (r.headers && r.headers['X-Frame-Options']) || r.src === FONT_CACHE.src || r.src === ICON_CACHE.src;
+      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, FONT_CACHE, ICON_CACHE, ...(config.routes || []).filter((r) => !ours(r))];
       writeFileSync(file, JSON.stringify(config, null, 2));
     },
   },
