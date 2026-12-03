@@ -336,3 +336,19 @@ body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:
 .bcard .bmask{margin-top:6px}
 .pl-bhide .bmask{display:none}
 .money-actions{margin-top:12px}
+
+/* Today: progress donuts (one number out of a whole each, so a donut is honest) */
+.dn-defs{position:absolute}
+ul.donuts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.donut{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--pl-card);border:1px solid var(--pl-line);border-radius:14px;padding:16px 10px 14px;color:var(--pl-ink);text-decoration:none;min-height:44px}
+.donut:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px}
+.dn-ring{position:relative;display:grid;place-items:center;width:112px;height:112px;margin-bottom:8px}
+.dn-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.dn-ring circle{fill:none;stroke-width:4.2}
+.dn-track{stroke:var(--pl-gray-soft)}
+.dn-fill{stroke:url(#dn-foil);stroke-linecap:round;animation:dn-draw .9s cubic-bezier(.2,.7,.2,1) both}
+.dn-n{position:relative;font-family:var(--font-display);font-weight:400;font-size:2.1rem;line-height:1}
+.dn-label{font-weight:600;font-size:.92rem;text-align:center}
+.dn-of{font-size:.85rem;color:var(--pl-muted)}
+@keyframes dn-draw{from{stroke-dasharray:0 100}}
+@media (prefers-reduced-motion:reduce){.dn-fill{animation:none}}
