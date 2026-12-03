@@ -242,8 +242,8 @@ h3.card-title{font-family:var(--font-body);margin:0}
 .gbig b{font-family:var(--font-display);font-size:2.2rem;line-height:1.1;margin-right:6px}
 .gchip{margin:8px 0 0!important}
 .ladder{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--pl-line)}
-.ladder li{display:grid;grid-template-columns:7.4rem 1fr 2.4rem;gap:10px;align-items:center;min-height:34px}
-.lad-name{font-size:.9rem}
+.ladder li{display:grid;grid-template-columns:10.9rem 1fr 2.2rem;gap:10px;align-items:center;min-height:34px}
+.lad-name{font-size:.88rem}
 .lad-n{text-align:right;font-size:1.05rem}
 .lad-track,.kidbar{display:block;height:12px;background:var(--pl-gray-soft);border-radius:999px;overflow:hidden}
 .lad-track i,.kidbar i{display:block;height:100%;border-radius:999px}
