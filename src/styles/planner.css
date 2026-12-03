@@ -240,6 +240,26 @@ h3.card-title{font-family:var(--font-body);margin:0}
 /* Step 4: Guests */
 .gbig{font-size:1rem}
 .gbig b{font-family:var(--font-display);font-size:2.2rem;line-height:1.1;margin-right:6px}
+.gchip{margin:8px 0 0!important}
+.ladder{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--pl-line)}
+.ladder li{display:grid;grid-template-columns:7.4rem 1fr 2.4rem;gap:10px;align-items:center;min-height:34px}
+.lad-name{font-size:.9rem}
+.lad-n{text-align:right;font-size:1.05rem}
+.lad-track,.kidbar{display:block;height:12px;background:var(--pl-gray-soft);border-radius:999px;overflow:hidden}
+.lad-track i,.kidbar i{display:block;height:100%;border-radius:999px}
+.l-list{background:#D1A585}
+.l-exp{background:#966D57}
+.l-no,.l-tent{background:#8A887C}
+.l-conf{background:linear-gradient(90deg,#6A4127,#94603F 18%,#B07F5C 34%,#CCA37E 44%,#D4B8A1 50%,#C79B77 56%,#A06C47 70%,#7E5134 86%,#6A4127)}
+.gkids{margin-top:12px;padding-top:12px;border-top:1px solid var(--pl-line)}
+.gkids-h{font-family:var(--font-body);font-size:.85rem;font-weight:700;color:var(--pl-muted);margin:0 0 8px}
+.kidbar{background:#D1A585}
+.kidbar i{background:#5A3D2C;border-radius:999px 0 0 999px}
+.kidkey{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:.9rem}
+.kidkey li{display:flex;align-items:center;gap:8px}
+.kidkey b{margin-left:auto}
+.key{width:18px;height:10px;border-radius:3px;flex:none}
+.kk{background:#5A3D2C}.ka{background:#D1A585}
 .sides li{display:grid;grid-template-columns:8.5rem 1fr 2.5rem;gap:10px;align-items:center;min-height:36px}
 .side-name{font-weight:600;font-size:.95rem}
 .side-bar{height:12px;background:var(--pl-gray-soft);border-radius:999px;overflow:hidden}
