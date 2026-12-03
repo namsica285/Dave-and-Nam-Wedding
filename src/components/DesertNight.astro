@@ -1,7 +1,7 @@
 ---
 // The last thing on the Destination page: the Santa Catalinas as a silhouette darker than the night sky,
-// saguaros, ocotillo and prickly pear on the desert floor, and two white golden retrievers who chase each other
-// across it once the landscape is in view. Layers get darker toward the front. Flat silhouettes only, no watercolour.
+// saguaros, ocotillo and prickly pear on the desert floor, and two white golden retrievers who play across it
+// (a few different little scenes) once the landscape is in view. Layers get darker toward the front. Flat silhouettes only, no watercolour.
 const smooth = (pts: [number, number][], close = true) => {
   let d = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -43,8 +43,9 @@ const ocotillos = [[420, 70], [1170, 62], [1575, 52]].map(([x, h]) =>
 // prickly pear: a few rounded paddles
 const pears: [number, number, number, number][] = [[300, 296, 11, 14], [316, 286, 10, 13], [333, 297, 10, 12], [880, 297, 10, 13], [896, 285, 9, 12], [1250, 296, 11, 13], [1267, 287, 9, 12]];
 const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [1100, 300, 40], [1460, 300, 30]];
+const bodyD = "M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 20 C133 20 140 26 142 33 L151 40 C154 43 153 47 149 49 L142 51 C141 57 137 62 131 66 C127 70 117 71 109 69 C101 72 89 72 81 69 C71 72 57 71 49 68 C38 68 28 61 28 53 C26 49 28 46 30 45Z";
 ---
-<div class="desert" data-desert role="img" aria-label="Two white golden retrievers chase each other across a desert at night, beneath the Santa Catalina Mountains.">
+<div class="desert" data-desert role="img" aria-label="Two white golden retrievers play across a desert at night, beneath the Santa Catalina Mountains.">
   <svg class="land" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
     <path class="far" d={smooth(far)} />
     <path class="near" d={smooth(near)} />
@@ -65,29 +66,41 @@ const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [110
     </g>
   </svg>
 
+
   {[1, 2].map((n) => (
     <div class={`dog dog-${n}`}>
       <svg viewBox="0 0 160 100" aria-hidden="true" focusable="false">
-          <g class="bob">
-            <!-- far legs, a little shaded for depth -->
-            <g transform="translate(106 56)"><g class="leg back fl"><path d="M-8 0 L8 0 L7 14 C8.5 22 9.5 30 11.5 41 L-8.5 41 C-6.5 30 -6.5 22 -7 14Z" /></g></g>
-            <g transform="translate(40 54)"><g class="leg back hl"><path d="M-11 0 L9 0 L8 14 C9.5 24 10.5 32 12.5 43 L-8.5 43 C-6.5 32 -7 24 -9 14Z" /></g></g>
+        <defs>
+          <clipPath id={`dn-rear-${n}`}><rect x="0" y="0" width="107" height="100" /></clipPath>
+          <clipPath id={`dn-front-${n}`}><rect x="100" y="0" width="60" height="100" /></clipPath>
+        </defs>
+        <g class="bob">
+          <!-- far legs, a little shaded for depth -->
+          <g transform="translate(106 56)"><g class="leg back fl"><path d="M-8 0 L8 0 L7 14 C8.5 22 9.5 30 11.5 41 L-8.5 41 C-6.5 30 -6.5 22 -7 14Z" /></g></g>
+          <g transform="translate(40 54)"><g class="leg back hl"><path d="M-11 0 L9 0 L8 14 C9.5 24 10.5 32 12.5 43 L-8.5 43 C-6.5 32 -7 24 -9 14Z" /></g></g>
+          <!-- the trunk can pitch and breathe as one piece; the head is cut at the neck so it can nod and look up on its own -->
+          <g class="trunk">
             <!-- long feathered tail plume, carried high and happy -->
             <g class="tailg"><path class="tail" d="M32 46 C22 47 13 41 8 31 C6 25 8 20 12 20 C13 16 19 15 22 19 C26 21 28 27 31 32 C33 36 36 40 40 43Z" /></g>
-            <!-- full, fluffy body, ruff, neck and broad head -->
-            <path class="body" d="M30 45 C30 37 44 33 62 33 C80 32 92 33 102 31 C107 24 114 20 123 20 C133 20 140 26 142 33 L151 40 C154 43 153 47 149 49 L142 51 C141 57 137 62 131 66 C127 70 117 71 109 69 C101 72 89 72 81 69 C71 72 57 71 49 68 C38 68 28 61 28 53 C26 49 28 46 30 45Z" />
-            <!-- scalloped feathering: chest, belly and haunch -->
-            <path class="fringe" d="M114 66 C116 72 121 72 125 67 C129 69 132 66 133 62 C130 65 127 65 124 64 C120 67 117 67 114 66Z" />
+            <!-- full, fluffy body (rear half) -->
+            <path class="body" d={bodyD} clip-path={`url(#dn-rear-${n})`} />
+            <!-- scalloped feathering: belly and haunch -->
             <path class="fringe" d="M46 68 C48 73 54 73 58 69 C61 73 67 73 71 69 C74 73 80 73 84 69 C87 72 93 72 96 69 C90 70 54 70 46 68Z" />
             <path class="fringe" d="M29 51 C25 57 28 64 35 65 C32 61 34 57 39 54Z" />
-            <path class="ear" d="M119 25 C129 22 138 29 136 43 C135 50 127 52 123 45 C119 39 117 31 119 25Z" />
-            <circle class="eye" cx="141" cy="33" r="1.7" />
-            <circle class="eye" cx="152" cy="41.5" r="2.6" />
-            <!-- near legs -->
-            <g transform="translate(116 56)"><g class="leg fr"><path d="M-8 0 L8 0 L7 14 C8.5 22 9.5 30 11.5 41 L-8.5 41 C-6.5 30 -6.5 22 -7 14Z" /></g></g>
-            <g transform="translate(50 54)"><g class="leg hr"><path d="M-11 0 L9 0 L8 14 C9.5 24 10.5 32 12.5 43 L-8.5 43 C-6.5 32 -7 24 -9 14Z" /></g></g>
+            <!-- ruff, neck and broad head (front half), pivoting at the neck -->
+            <g class="head">
+              <path class="body" d={bodyD} clip-path={`url(#dn-front-${n})`} />
+              <path class="fringe" d="M114 66 C116 72 121 72 125 67 C129 69 132 66 133 62 C130 65 127 65 124 64 C120 67 117 67 114 66Z" />
+              <path class="ear" d="M119 25 C129 22 138 29 136 43 C135 50 127 52 123 45 C119 39 117 31 119 25Z" />
+              <circle class="eye" cx="141" cy="33" r="1.7" />
+              <circle class="nose" cx="152" cy="41.5" r="2.6" />
+            </g>
           </g>
-        </svg>
+          <!-- near legs -->
+          <g transform="translate(116 56)"><g class="leg fr"><path d="M-8 0 L8 0 L7 14 C8.5 22 9.5 30 11.5 41 L-8.5 41 C-6.5 30 -6.5 22 -7 14Z" /></g></g>
+          <g transform="translate(50 54)"><g class="leg hr"><path d="M-11 0 L9 0 L8 14 C9.5 24 10.5 32 12.5 43 L-8.5 43 C-6.5 32 -7 24 -9 14Z" /></g></g>
+        </g>
+      </svg>
     </div>
   ))}
 </div>
@@ -101,30 +114,35 @@ const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [110
   .ground{fill:var(--ground)}
   .plants{stroke:var(--ground)}
 
-  /* two dogs of the same size. Their movement is choreographed in the script below: they chase, wait for each
-     other, circle, then run off together. The CSS only places and dresses them. */
+  /* Two dogs: the bigger one calm and watchful, the smaller one lively. Their movement is staged by the script below
+     (a few different little scenes). The CSS only places and dresses them. */
   .dog{position:absolute;left:0;bottom:calc(100% / 6 - .15rem);width:5.44rem;transform-origin:50% 100%;transform:translate3d(-30rem,0,0);will-change:transform;filter:drop-shadow(0 0 5px rgba(255,236,214,.3))}
   .dog svg{display:block;width:100%;height:auto;overflow:visible;will-change:transform}
   .body,.tail,.fringe,.leg path{fill:#F8F2E4}
   .back path{fill:#DCCBA8}
   .tail,.fringe{fill:#F1E6CF}
-  .ear{fill:#E6D2AB}
-  .eye{fill:#2E2A36}
+  .ear{fill:#E6D2AB;transform-box:fill-box;transform-origin:55% 10%}
+  .eye,.nose{fill:#2E2A36}
+  .eye{transform-box:fill-box;transform-origin:50% 50%}
   .leg{transform-box:fill-box;transform-origin:50% 0}
   .tailg{transform-box:view-box;transform-origin:32px 46px}
+  .trunk{transform-box:view-box;transform-origin:80px 68px}
+  .head{transform-box:view-box;transform-origin:102px 40px}
   @media (max-width:40rem){.dog{width:4.08rem}}
   @media (prefers-reduced-motion:reduce){
     .dog{transform:translateX(34cqw)}
-    .dog-2{transform:translateX(46cqw)}
+    .dog-2{transform:translateX(46cqw) scale(.88)}
   }
 </style>
 
 <script>
-  // Two dogs, one choreography, a little different every time:
-  //  1. chase: the leader runs in, the follower speeds up and overtakes
-  //  2. wait: the one in front stops and turns back; the other trots up
-  //  3. circle: they orbit each other once or so, in either direction
-  //  4. run away together, side by side, off the right edge; a pause; then a new run
+  // Two dogs, five little scenes. Each visit picks one (never the same twice in a row):
+  //  chase   the leader runs in, the follower overtakes, they wait, circle, then run off together
+  //  stroll  they walk side by side, stop to look around, then wander on
+  //  sniff   the small one sniffs along the ground; the big one watches, then trots over
+  //  bow     the small one does a play bow; the big one answers; then a happy trot away
+  //  sky     they stop and look up at the stars, breathing slowly, then walk on
+  // The small dog (dog-2) is the lively one; the big dog (dog-1) is calm but alert: head up, ears and tail alive.
   // Everything is driven by smooth curves and critically damped springs, so nothing jerks.
   const ease = {
     out: (p: number) => 1 - (1 - p) * (1 - p),
@@ -134,123 +152,306 @@ const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [110
   const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
   const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
   const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  const smooth = (a: number, b: number, x: number) => { const p = clamp((x - a) / (b - a)); return p * p * (3 - 2 * p); };
+
+  // What a dog is asked to do at one moment. head: degrees, nose down is positive. bow: 0..1 play bow. mood: tail carriage.
+  // joy: 0..1 excitement. face: 1 or -1 to hold a facing, 0 to face whoever is near. z: depth, -1 far .. +1 near.
+  type Pose = { x: number; z: number; head: number; bow: number; mood: number; joy: number; face: number; wait: boolean };
+  type K = Partial<Pose> & { t: number; x: number; ease?: 'lin' | 'io' | 'out' };
+  const BASE: Pose = { x: 0, z: 0, head: 0, bow: 0, mood: 0, joy: 0, face: 0, wait: false };
+  // keyframes: each field keeps its last value until changed. ease belongs to the segment that ENDS at that key.
+  function track(ks: K[]) {
+    const f: (Pose & { t: number; ease: string })[] = [];
+    let cur: Pose = { ...BASE };
+    for (const k of ks) { const { t, ease: e, ...rest } = k; cur = { ...cur, ...rest }; f.push({ ...cur, t, ease: e || 'io' }); }
+    return (t: number): Pose => {
+      const L = f[f.length - 1];
+      if (t <= f[0].t) return f[0];
+      if (t >= L.t) return L;
+      let i = 1; while (f[i].t < t) i++;
+      const a = f[i - 1], b = f[i], p = (t - a.t) / (b.t - a.t);
+      const e = b.ease === 'lin' ? p : b.ease === 'out' ? ease.out(p) : ease.inOut(p);
+      return { x: lerp(a.x, b.x, e), z: lerp(a.z, b.z, e), head: lerp(a.head, b.head, e), bow: lerp(a.bow, b.bow, e), mood: lerp(a.mood, b.mood, e), joy: lerp(a.joy, b.joy, e), face: a.face, wait: a.wait };
+    };
+  }
+  type Plan = { total: number; pause: number; at: (t: number) => Pose[]; hops: number[][] };
+
+  // personalities, by dog index. 0 = dog-1 (bigger, calm, watchful), 1 = dog-2 (smaller, lively)
+  const PERS = [
+    { gait: 0.92, bounce: 0.85, wagS: 0.85, wagA: 1.0, drift: 0.6, hop: 0.55 },
+    { gait: 1.16, bounce: 1.3, wagS: 1.5, wagA: 1.25, drift: 1.25, hop: 1 },
+  ];
 
   function start(el: HTMLElement) {
-    const dogs = [...el.querySelectorAll<HTMLElement>('.dog')].map((node) => ({
-      node,
+    const dogs = [...el.querySelectorAll<HTMLElement>('.dog')].map((node, i) => ({
+      node, i,
       svg: node.querySelector('svg') as SVGElement,
       legs: ['fl', 'fr', 'hl', 'hr'].map((c) => node.querySelector<SVGElement>('.leg.' + c)!),
       tail: node.querySelector<SVGElement>('.tailg')!,
       bob: node.querySelector<SVGElement>('.bob')!,
-      x: -400, z: 0, vx: 0, vz: 0, vxs: 0, face: 1, faceT: 1, amp: 0, phase: Math.random(), y: 0, vy: 0, hops: [] as number[], tailT: Math.random() * 10,
+      trunk: node.querySelector<SVGElement>('.trunk')!,
+      head: node.querySelector<SVGElement>('.head')!,
+      ear: node.querySelector<SVGElement>('.ear')!,
+      eye: node.querySelector<SVGElement>('.eye')!,
+      x: -400, z: 0, vx: 0, vz: 0, vxs: 0, face: 1, faceT: 1, amp: 0, phase: Math.random(), y: 0, vy: 0, hops: [] as number[],
+      tailT: Math.random() * 10, clock: Math.random() * 30,
+      hd: 0, bow: 0, mood: 0, joy: 0, nextBlink: rand(1.5, 5), blinkT: -1, earT: rand(3, 8), earK: 0, nextHop: rand(3, 6),
     }));
     if (dogs.length < 2) return;
     let W = el.clientWidth, u = dogs[0].node.offsetWidth;
-    type Run = { lead: number; d: number[]; cx: number; dir: number; turns: number; sep: number; t: number; pause: number; xL: number; xF: number; endL: [number, number]; endF: [number, number] };
-    let run: Run;
-    const newRun = (): Run => {
-      W = el.clientWidth; u = dogs[0].node.offsetWidth;
+    let plan: Plan, t = 0, lastScene = '';
+
+    // ---------- scenes ----------
+    const sc = () => {
+      const out = W + 3.5 * u, x0 = -1.4 * u, xF0 = -3.4 * u;
+      return { out, x0, xF0 };
+    };
+
+    // 1. chase (the original choreography)
+    const chase = (): Plan => {
+      const { x0, xF0 } = sc();
       const sep = u * rand(1.55, 1.9);
       const cx = clamp(rand(0.3, 0.46) * W, sep / 2 + 2.6 * u, W - sep / 2 - 3 * u);
-      const r: Run = {
-        lead: Math.random() < 0.5 ? 0 : 1,
-        d: [rand(4.2, 5.4), rand(2.2, 3.2), rand(5.5, 8), rand(5.5, 7)],
-        cx, dir: Math.random() < 0.5 ? 1 : -1, turns: rand(1, 1.6), sep,
-        t: 0, pause: rand(4, 9), xL: -1.4 * u, xF: -3.4 * u, endL: [0, 0], endF: [0, 0],
+      const lead = Math.random() < 0.5 ? 0 : 1, dir = Math.random() < 0.5 ? 1 : -1, turns = rand(1, 1.6);
+      const d = [rand(4.2, 5.4), rand(2.2, 3.2), rand(5.5, 8), rand(5.5, 7)];
+      const th = dir * turns * 2 * Math.PI, R = sep / 2;
+      const endF = [cx + R * Math.cos(th), 0.9 * Math.sin(th)], endL = [cx + R * Math.cos(th + Math.PI), 0.9 * Math.sin(th + Math.PI)];
+      const [d1, d2, d3, d4] = d, meetF = cx + R, meetL = cx - R;
+      const roles = (t: number): { x: number; z: number; wait: boolean }[] => {
+        if (t < d1) {
+          const p = clamp(t / d1);
+          return [
+            { x: lerp(x0, meetL - 1.5 * u, ease.out(p)), z: 0, wait: false },
+            { x: lerp(xF0, meetF, ease.out(Math.pow(p, 0.82))), z: 0.55 * Math.sin(Math.PI * clamp(p * 1.1)), wait: false },
+          ];
+        }
+        if (t < d1 + d2) {
+          const p = clamp((t - d1) / d2);
+          return [{ x: lerp(meetL - 1.5 * u, meetL, ease.inOut(p)), z: 0, wait: false }, { x: meetF, z: 0, wait: true }];
+        }
+        if (t < d1 + d2 + d3) {
+          const p = clamp((t - d1 - d2) / d3), a = dir * turns * 2 * Math.PI * ease.inOut(p);
+          return [
+            { x: cx + R * Math.cos(a + Math.PI), z: 0.9 * Math.sin(a + Math.PI), wait: false },
+            { x: cx + R * Math.cos(a), z: 0.9 * Math.sin(a), wait: false },
+          ];
+        }
+        const p = clamp((t - d1 - d2 - d3) / d4), run = ease.inCubic(p) * 0.65 + ease.inOut(p) * 0.35;
+        const out = W + 3.5 * u, weave = Math.sin(p * Math.PI * 2.4) * 0.35 * u * (1 - p);
+        return [
+          { x: lerp(endL[0], out + 0.2 * u, run) + weave, z: lerp(endL[1], -0.35, ease.inOut(clamp(p * 3))), wait: false },
+          { x: lerp(endF[0], out, run) - weave, z: lerp(endF[1], 0.35, ease.inOut(clamp(p * 3))), wait: false },
+        ];
       };
-      // where each dog ends up after circling: used as the starting point of the run-away
-      const th = r.dir * r.turns * 2 * Math.PI, R = sep / 2;
-      r.endF = [cx + R * Math.cos(th), 0.9 * Math.sin(th)];
-      r.endL = [cx + R * Math.cos(th + Math.PI), 0.9 * Math.sin(th + Math.PI)];
-      return r;
+      const order = lead === 0 ? [0, 1] : [1, 0];
+      return {
+        total: d1 + d2 + d3 + d4, pause: rand(4, 9),
+        at: (t) => {
+          const r = roles(t), o: Pose[] = [];
+          const joy = t < d1 ? 0.55 : t < d1 + d2 ? 0.5 : 0.85;
+          order.forEach((di, ro) => { o[di] = { ...BASE, ...r[ro], joy, mood: 0.2 }; });
+          return o;
+        },
+        hops: order.map((_, di) => (order[0] === di ? [d1 + d2 + rand(0.3, 1.2), d1 + d2 + d3 * rand(0.5, 0.8)] : [d1 + rand(0.1, 0.5), d1 + d2 + d3 * rand(0.2, 0.4)])),
+      };
     };
-    // target position of each dog (index 0 = leader) at run time t; z is depth, -1 far .. +1 near
-    const targets = (r: Run, t: number): { x: number; z: number; wait: boolean }[] => {
-      const [d1, d2, d3, d4] = r.d, R = r.sep / 2;
-      const meetF = r.cx + R, meetL = r.cx - R;
-      if (t < d1) {
-        const p = clamp(t / d1);
-        return [
-          { x: lerp(r.xL, meetL - 1.5 * u, ease.out(p)), z: 0, wait: false },
-          { x: lerp(r.xF, meetF, ease.out(Math.pow(p, 0.82))), z: 0.55 * Math.sin(Math.PI * clamp(p * 1.1)), wait: false },
-        ];
-      }
-      if (t < d1 + d2) {
-        const p = clamp((t - d1) / d2);
-        return [{ x: lerp(meetL - 1.5 * u, meetL, ease.inOut(p)), z: 0, wait: false }, { x: meetF, z: 0, wait: true }];
-      }
-      if (t < d1 + d2 + d3) {
-        const p = clamp((t - d1 - d2) / d3), th = r.dir * r.turns * 2 * Math.PI * ease.inOut(p);
-        return [
-          { x: r.cx + R * Math.cos(th + Math.PI), z: 0.9 * Math.sin(th + Math.PI), wait: false },
-          { x: r.cx + R * Math.cos(th), z: 0.9 * Math.sin(th), wait: false },
-        ];
-      }
-      const p = clamp((t - d1 - d2 - d3) / d4), run = ease.inCubic(p) * 0.65 + ease.inOut(p) * 0.35;
-      const out = W + 3.5 * u, weave = Math.sin(p * Math.PI * 2.4) * 0.35 * u * (1 - p);
-      return [
-        { x: lerp(r.endL[0], out + 0.2 * u, run) + weave, z: lerp(r.endL[1], -0.35, ease.inOut(clamp(p * 3))), wait: false },
-        { x: lerp(r.endF[0], out, run) - weave, z: lerp(r.endF[1], 0.35, ease.inOut(clamp(p * 3))), wait: false },
+
+    // 2. stroll: side by side, stop and look around, wander on
+    const stroll = (): Plan => {
+      const { out, x0, xF0 } = sc();
+      const vw = u * rand(0.95, 1.15), cx = clamp(rand(0.38, 0.55) * W, 3.4 * u, W - 3.6 * u), gap = u * rand(1.7, 2.2), look = rand(5, 7);
+      const t1 = (cx - x0) / vw, t2 = t1 + look, t3 = t2 + (out - cx) / vw;
+      const F = Math.random() < 0.5 ? 0 : 1, B = 1 - F;
+      const lively = (di: number) => di === 1;
+      const front = track([
+        { t: 0, x: x0, face: 1, mood: 0.15 },
+        { t: t1, x: cx, ease: 'lin' },
+        { t: t1 + 0.9, x: cx, head: -13 },
+        { t: t1 + look * 0.5, x: cx, head: 6 },
+        { t: t2 - 0.9, x: cx, head: -9 },
+        { t: t2, x: cx, head: 0 },
+        { t: t3, x: out, ease: 'lin' },
+      ]);
+      const back = track([
+        { t: 0, x: xF0, face: 1, mood: 0.15, z: -0.1 },
+        { t: t1 * 0.5, x: lerp(xF0, cx - gap, 0.5), z: -0.3, ease: 'lin' },
+        { t: t1, x: cx - gap, z: 0.45, ease: 'lin' },
+        { t: t1 + 1.6, x: cx - gap, head: lively(B) ? -4 : -9 },
+        { t: t1 + look * 0.65, x: cx - gap, head: lively(B) ? 14 : 3 },
+        { t: t2 + 0.8, x: cx - gap, head: 0 },
+        { t: t3 + 0.8, x: out, ease: 'lin' },
+      ]);
+      const total = t3 + 2.2;
+      return { total, pause: rand(4, 8), at: (t) => { const o: Pose[] = []; o[F] = front(t); o[B] = back(t); return o; }, hops: [[], []].map((_, di) => (lively(di) ? [t1 + look * 0.7] : [])) };
+    };
+
+    // 3. sniff: the small dog's nose is on the ground; the big dog waits, watching
+    const sniff = (): Plan => {
+      const { out, x0, xF0 } = sc();
+      const vw = u * rand(0.8, 0.95), cx = clamp(rand(0.4, 0.55) * W, 3.4 * u, W - 4.2 * u), wg = u * rand(1.9, 2.3);
+      const t1 = (cx - x0) / vw, s = rand(1.1, 1.5), n = 5;
+      const tl = t1 + (n + 1) * s, trot = u * 1.9;
+      const sk: K[] = [{ t: 0, x: x0, face: 1, head: 14, mood: 0.1, joy: 0.2 }, { t: t1, x: cx, head: 18, z: 0, ease: 'lin' }];
+      for (let k = 1; k <= n; k++) sk.push({ t: t1 + k * s, x: cx + k * 0.3 * u, head: k % 2 ? 23 : 17, z: k % 2 ? 0.28 : -0.1 });
+      const xe = cx + (n + 1) * 0.3 * u;
+      sk.push({ t: tl - 0.2, x: xe, head: 22, z: 0 }, { t: tl + 0.9, x: xe, head: -14, joy: 0.7 }, { t: tl + 2.3, x: xe, head: -2, joy: 0.9 }, { t: tl + 2.3 + (out - xe) / trot, x: out, mood: 0.7, ease: 'lin' });
+      const tw = tl + 1.4;
+      const wt = track([
+        { t: 0, x: xF0, mood: 0.15, z: 0.2 },
+        { t: t1 + 0.6, x: cx - wg, z: 0.45, ease: 'lin' },
+        { t: t1 + 2.5, x: cx - wg, head: 5 },
+        { t: t1 + 4.5, x: cx - wg, head: -5 },
+        { t: tw, x: cx - wg, head: -3, joy: 0.5 },
+        { t: tw + (out - (cx - wg)) / (trot * 0.92), x: out, joy: 0.7, z: 0.3, ease: 'lin' },
+      ]);
+      const sn = track(sk);
+      return { total: tl + 2.3 + (out - xe) / trot + 1.5, pause: rand(4, 8), at: (t) => [wt(t), sn(t)], hops: [[tw + 0.3], [tl + 1.0]] };
+    };
+
+    // 4. play bow: the small dog bows, the big one answers
+    const bow = (): Plan => {
+      const { out, x0, xF0 } = sc();
+      const vw = u * rand(0.9, 1.1), cx = clamp(rand(0.4, 0.55) * W, 3.8 * u, W - 4.2 * u), bg = u * rand(1.9, 2.2);
+      const t1 = (cx - x0) / vw, tb = t1 + 1.0, hold = rand(2.2, 3);
+      const te = tb + 1 + hold + 1.4;
+      const calm = track([
+        { t: 0, x: x0, mood: 0.2, joy: 0.1 },
+        { t: t1, x: cx, ease: 'lin' },
+        { t: tb, x: cx, head: -5 },
+        { t: tb + 1.2, x: cx, head: 9, joy: 0.8 },
+        { t: tb + 1 + hold, x: cx, head: 9, joy: 0.9 },
+        { t: te, x: cx, head: -2, joy: 0.7 },
+        { t: te + 0.4, x: cx, joy: 0.7 },
+        { t: te + 0.4 + (out - cx) / (u * 1.7), x: out, ease: 'lin' },
+      ]);
+      const live = track([
+        { t: 0, x: xF0, mood: 0.6, joy: 0.5, z: 0.3 },
+        { t: t1 + 0.2, x: cx - bg, ease: 'lin', z: 0.45 },
+        { t: tb + 0.2, x: cx - bg, joy: 0.7 },
+        { t: tb + 1.2, x: cx - bg, bow: 1, head: 6, joy: 1 },
+        { t: tb + 1 + hold, x: cx - bg, bow: 1 },
+        { t: tb + 1.9 + hold, x: cx - bg, bow: 0, head: 0 },
+        { t: te + 0.1, x: cx - bg, z: 0.55 },
+        { t: te + 0.1 + (out - (cx - bg)) / (u * 2.4), x: out, mood: 0.8, ease: 'lin' },
+      ]);
+      return { total: te + 0.4 + (out - cx) / (u * 1.7) + 1.6, pause: rand(4, 8), at: (t) => [calm(t), live(t)], hops: [[tb + 1.3 + hold], [tb + 1.9 + hold, te + 0.6]] };
+    };
+
+    // 5. sky watching: stop, look up at the stars, breathe
+    const sky = (): Plan => {
+      const { out, x0, xF0 } = sc();
+      const vw = u * rand(0.95, 1.1), cx = clamp(rand(0.35, 0.55) * W, 3.4 * u, W - 4.2 * u), gap = u * rand(1.8, 2.1), hold = rand(9, 12);
+      const t1 = (cx - x0) / vw, tu = t1 + hold, tw = tu + 1.6;
+      const F = Math.random() < 0.5 ? 0 : 1, B = 1 - F;
+      // calm: eyes on the sky nearly the whole time. lively: fidgets, glances at its friend, back to the sky
+      const gaze = (di: number, x: number, arrive: number, lead: number): K[] => di === 1 ? [
+        { t: arrive + 1.2, x, head: -21 }, { t: arrive + 3.6, x, head: -3 }, { t: arrive + 5, x, head: -24 }, { t: arrive + 7.4, x, head: -12 }, { t: tu + lead, x, head: -20 },
+      ] : [
+        { t: arrive + 1.4, x, head: -23 }, { t: arrive + hold * 0.55, x, head: -17 }, { t: tu + lead, x, head: -23 },
       ];
+      const front = track([
+        { t: 0, x: x0, face: 1, mood: 0.15 }, { t: t1, x: cx, ease: 'lin' },
+        ...gaze(F, cx, t1, 0), { t: tw, x: cx, head: 0 }, { t: tw + (out - cx) / vw, x: out, ease: 'lin' },
+      ]);
+      const back = track([
+        { t: 0, x: xF0, face: 1, mood: 0.15, z: 0.1 }, { t: t1, x: cx - gap, z: 0.4, ease: 'lin' },
+        ...gaze(B, cx - gap, t1 + 0.3, 0.2), { t: tw + 1, x: cx - gap, head: 0 }, { t: tw + 1 + (out - cx + gap) / vw, x: out, ease: 'lin' },
+      ]);
+      return { total: tw + 1 + (out - cx + gap) / vw + 1.6, pause: rand(4, 8), at: (t) => { const o: Pose[] = []; o[F] = front(t); o[B] = back(t); return o; }, hops: [[], [t1 + hold * 0.55]] };
     };
+
+    const scenes: Record<string, () => Plan> = { chase, stroll, sniff, bow, sky };
     const reset = () => {
-      run = newRun();
-      const order = run.lead === 0 ? [0, 1] : [1, 0]; // order[0] is the leader
-      dogs.forEach((d, i) => {
-        const role = order.indexOf(i);
-        d.x = role === 0 ? run.xL : run.xF; d.z = 0; d.vx = d.vz = d.vxs = 0; d.face = d.faceT = 1; d.amp = 0; d.y = d.vy = 0;
-        d.hops = role === 0 ? [run.d[0] + run.d[1] + rand(0.3, 1.2), run.d[0] + run.d[1] + run.d[2] * rand(0.5, 0.8)] : [run.d[0] + rand(0.1, 0.5), run.d[0] + run.d[1] + run.d[2] * rand(0.2, 0.4)];
+      W = el.clientWidth; u = dogs[0].node.offsetWidth;
+      const names = Object.keys(scenes).filter((k) => k !== lastScene);
+      lastScene = names[Math.floor(Math.random() * names.length)];
+      el.dataset.scene = lastScene;
+      plan = scenes[lastScene]();
+      t = 0;
+      const start = plan.at(0);
+      dogs.forEach((d) => {
+        d.x = start[d.i].x; d.z = start[d.i].z; d.vx = d.vz = d.vxs = 0; d.face = d.faceT = start[d.i].face || 1; d.amp = 0; d.y = d.vy = 0;
+        d.hd = d.bow = d.mood = d.joy = 0; d.hops = [...plan.hops[d.i]];
       });
-      (reset as any).order = order;
     };
     reset();
-    const total = () => run.d.reduce((a, b) => a + b, 0);
 
     let last = performance.now(), raf = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      run.t += dt;
-      const order: number[] = (reset as any).order;
-      const T = run.t < total() ? targets(run, run.t) : null;
-      if (run.t > total() + run.pause) { reset(); return; }
+      t += dt;
+      if (t > plan.total + plan.pause) { reset(); return; }
+      const T = plan.at(Math.min(t, plan.total));
+      const sm = (a: number, b: number, r: number) => a + (b - a) * (1 - Math.exp(-dt * r));
       dogs.forEach((d, i) => {
-        const role = order.indexOf(i);
-        const tg = T ? T[role] : { x: W + 4 * u, z: 0, wait: false };
+        const tg = T[i], pr = PERS[i], other = dogs[1 - i];
+        d.clock += dt;
+        // the lively one never walks quite straight: it drifts a little in and out, as if following smells
+        const lx = i === 1 ? Math.sin(d.clock * 1.1) * 0.16 * u * d.amp : 0, lz = i === 1 ? Math.sin(d.clock * 0.7 + 1) * 0.3 * d.amp : 0;
         // critically damped spring toward the target
         const k = 16, c = 8;
-        d.vx += ((tg.x - d.x) * k - d.vx * c) * dt; d.x += d.vx * dt;
-        d.vz += ((tg.z - d.z) * k - d.vz * c) * dt; d.z += d.vz * dt;
+        d.vx += ((tg.x + lx - d.x) * k - d.vx * c) * dt; d.x += d.vx * dt;
+        d.vz += ((tg.z + lz - d.z) * k - d.vz * c) * dt; d.z += d.vz * dt;
         d.vxs += (d.vx - d.vxs) * Math.min(1, dt * 6);
-        // facing: the way it moves, or toward its friend when standing still
-        const other = dogs[1 - i];
+        d.hd = sm(d.hd, tg.head, 3); d.bow = sm(d.bow, tg.bow, 2.4); d.mood = sm(d.mood, tg.mood, 2); d.joy = sm(d.joy, tg.joy, 2.5);
+        // facing: held by the scene, else the way it moves, or toward its friend when standing still
         const moving = Math.abs(d.vxs) > (d.faceT === Math.sign(d.vxs) ? 14 : 34);
-        d.faceT = moving ? Math.sign(d.vxs) : (T && tg.wait) || Math.abs(d.vxs) < 14 ? Math.sign(other.x - d.x) || d.faceT : d.faceT;
+        d.faceT = tg.face ? tg.face : moving ? Math.sign(d.vxs) : tg.wait || Math.abs(d.vxs) < 14 ? Math.sign(other.x - d.x) || d.faceT : d.faceT;
         d.face += (d.faceT - d.face) * (1 - Math.exp(-dt * 9));
-        // hops: little leaps of joy
-        if (d.hops.length && run.t >= d.hops[0]) { d.hops.shift(); d.vy = 300 * (u / 77); }
+        // hops: little leaps of joy (the big dog's are gentler); the small one also hops now and then when it is trotting
+        if (i === 1 && d.amp > 0.5 && d.bow < 0.2) { d.nextHop -= dt; if (d.nextHop <= 0) { d.hops.unshift(0); d.nextHop = rand(4.5, 9); } }
+        if (d.hops.length && t >= d.hops[0]) { d.hops.shift(); d.vy = 300 * (u / 77) * pr.hop; }
         d.vy -= 1100 * (u / 77) * dt; d.y += d.vy * dt; if (d.y < 0) { d.y = 0; d.vy = 0; }
-        // gait follows speed: still = standing, slow = walk, fast = run
-        const speed = Math.hypot(d.vx, d.vz * 20);
-        const freq = 1.1 + Math.min(speed / (u * 1.7), 3.1);
+        // gait follows speed: still = standing, slow = walk, then trot, then a long easy canter
+        const speed = Math.hypot(d.vx, d.vz * 20), g = speed / (u * 1.9);
+        const s1 = smooth(0.38, 0.68, g), s2 = smooth(0.82, 1.08, g);
+        const freq = (1.1 + Math.min(speed / (u * 1.7), 3.1)) * pr.gait;
         d.amp += (clamp(speed / (u * 1.4)) - d.amp) * (1 - Math.exp(-dt * 7));
         d.phase += dt * freq * (d.amp > 0.04 ? 1 : 0);
-        const A = d.amp * 34 + (d.y > 1 ? 14 : 0), P = d.phase * 2 * Math.PI;
-        const off = [0, 0.12, 0.46, 0.58];
-        d.legs.forEach((leg, li) => { leg.style.rotate = `${(Math.sin(P - off[li] * 2 * Math.PI) * A - (d.y > 1 ? 10 : 0)).toFixed(2)}deg`; });
-        d.tailT += dt * (2 + (1 - d.amp) * 2);
-        d.tail.style.rotate = `${(Math.sin(d.tailT * 2.6) * (3 + (1 - d.amp) * 9) - d.amp * 6).toFixed(2)}deg`;
-        d.bob.style.translate = `0 ${(-Math.abs(Math.sin(P)) * 2.6 * d.amp).toFixed(2)}px`;
-        // place: depth moves a dog toward the viewer (down, a touch bigger, in front)
-        const y = -d.y + d.z * 0.45 * 16, s = (1 + d.z * 0.035) * (d.node.classList.contains('dog-2') ? 0.96 : 1);
-        d.node.style.transform = `translate3d(${(d.x - 0).toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+        const A = d.amp * (24 + 4 * s1 + 8 * s2) + (d.y > 1 ? 14 : 0), P = d.phase * 2 * Math.PI;
+        const WALK = [0.25, 0.75, 0, 0.5], TROT = [0, 0.5, 0.5, 0], CANT = [0, 0.12, 0.46, 0.58];
+        d.legs.forEach((leg, li) => {
+          const off = lerp(lerp(WALK[li], TROT[li], s1), CANT[li], s2);
+          const bowLean = li < 2 ? -d.bow * 24 : 0; // front legs reach forward in a play bow
+          leg.style.rotate = `${(Math.sin(P - off * 2 * Math.PI) * A - (d.y > 1 ? 10 : 0) + bowLean).toFixed(2)}deg`;
+        });
+        // tail: wags faster and higher with joy; the big dog's is slower but always moving
+        d.tailT += dt * (1.6 + (1 - d.amp) * 1.6 + d.joy * 2.4) * pr.wagS;
+        const wagA = (3 + (1 - d.amp) * 8 + d.joy * 7) * pr.wagA;
+        d.tail.style.rotate = `${(Math.sin(d.tailT * 2.6) * wagA + (i ? 8 : 4) + d.mood * 14 + d.joy * 8 - d.amp * 6).toFixed(2)}deg`;
+        // body: a little rock of the spine with each stride, a lean into speed, the chest dropping in a bow, slow breathing
+        const lean = 3 * clamp(Math.abs(d.vxs) / (u * 3));
+        d.trunk.style.rotate = `${(d.bow * 13 + lean + Math.sin(P) * 1.3 * d.amp * pr.bounce).toFixed(2)}deg`;
+        const breath = Math.sin(d.clock * (i ? 2.4 : 1.8)) * (1 - d.amp * 0.6);
+        d.trunk.style.scale = `1 ${(1 + breath * 0.016).toFixed(4)}`;
+        d.bob.style.translate = `0 ${(-Math.abs(Math.sin(P)) * 2.6 * d.amp * pr.bounce * (1 + s2 * 0.8) + d.bow * 1.5).toFixed(2)}px`;
+        // head: the scene's look, plus a nod with each step, plus a gentle never-quite-still drift. The big dog carries his a little high.
+        const drift = (Math.sin(d.clock * 0.55 + i * 2) * 3 + Math.sin(d.clock * 1.35 + i) * 1.6) * pr.drift * (1 - d.amp * 0.5);
+        d.head.style.rotate = `${(d.hd + drift + Math.sin(P + 0.6) * 2.8 * d.amp + (i ? 0 : -3)).toFixed(2)}deg`;
+        // ears flick now and then and swing with the stride; eyes blink
+        d.earT -= dt; if (d.earT <= 0) { d.earK = 1; d.earT = rand(4, 10); }
+        d.earK *= Math.exp(-dt * 4);
+        d.ear.style.rotate = `${(Math.sin(d.clock * 19) * d.earK * 7 + Math.sin(P + 1) * 3 * d.amp).toFixed(2)}deg`;
+        d.nextBlink -= dt; if (d.nextBlink <= 0 && d.blinkT < 0) { d.blinkT = 0; d.nextBlink = rand(2.5, 6.5); }
+        let ev = 1;
+        if (d.blinkT >= 0) { d.blinkT += dt; const p = d.blinkT / 0.2; if (p >= 1) d.blinkT = -1; else ev = 1 - Math.sin(p * Math.PI) * 0.92; }
+        d.eye.style.scale = `1 ${ev.toFixed(3)}`;
+        // place: depth moves a dog toward the viewer (down, a touch bigger, in front). The small one is a little smaller.
+        const y = -d.y + d.z * 0.45 * 16, s = (1 + d.z * 0.035) * (i === 1 ? 0.88 : 1);
+        d.node.style.transform = `translate3d(${d.x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
         d.node.style.zIndex = String(Math.round(10 + d.z * 5));
         d.svg.style.transform = `scaleX(${d.face.toFixed(3)})`;
       });
     };
-    // If the scene was hidden (display:none) when it was set up, the first run was planned with zero width and the
-    // dogs would sit at the left edge until that run timed out. Plan a fresh run once it can be measured.
-    return { play() { if (!raf) { if (!u || !W || W !== el.clientWidth) reset(); last = performance.now(); raf = requestAnimationFrame(frame); } }, stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } } };
+    // If the scene was hidden (display:none) when it was set up, the first scene was planned with zero width and the
+    // dogs would sit at the left edge until it timed out. Plan a fresh one once it can be measured.
+    return {
+      play() { if (!raf) { if (!u || !W || W !== el.clientWidth) reset(); last = performance.now(); raf = requestAnimationFrame(frame); } },
+      stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } },
+      // for testing: start a named scene right away
+      force(name: string) { if (!scenes[name]) return; lastScene = name; el.dataset.scene = name; plan = scenes[name](); t = 0; const st = plan.at(0); dogs.forEach((d) => { d.x = st[d.i].x; d.z = st[d.i].z; d.vx = d.vz = d.vxs = 0; d.amp = 0; d.hops = [...plan.hops[d.i]]; }); },
+    };
   }
 
   function watch() {
@@ -260,6 +461,7 @@ const mounds: [number, number, number][] = [[600, 300, 36], [800, 300, 30], [110
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const show = start(el);
       if (!show) return;
+      (el as any).__show = show;
       const io = new IntersectionObserver((entries) => {
         for (const e of entries) { if (e.isIntersecting) show.play(); else show.stop(); }
       }, { threshold: 0.2 });
