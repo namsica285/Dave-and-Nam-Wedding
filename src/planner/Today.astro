@@ -95,9 +95,32 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
 
       <section class="pl-section" aria-labelledby="glance-h">
         <h2 id="glance-h">At a glance</h2>
-        <ul class="tiles">
-          <li><a href="/planner/guests/"><b>{data.glance.guestsConfirmed} <small>of {data.glance.guestsExpected}</small></b><span>Guests said yes</span></a></li>
-          <li><a href="/planner/vendors/"><b>{data.glance.vendorsBooked} <small>of {vendorsAll}</small></b><span>Vendors booked</span></a></li>
+        <svg class="dn-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+          <linearGradient id="dn-foil" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6A4127"/><stop offset=".35" stop-color="#B07F5C"/><stop offset=".5" stop-color="#D4B8A1"/><stop offset=".7" stop-color="#A06C47"/><stop offset="1" stop-color="#7E5134"/>
+          </linearGradient></defs></svg>
+        <ul class="donuts">
+          {[
+            { href: '/planner/guests/', n: data.glance.guestsConfirmed, of: data.glance.guestsExpected, label: 'Guests said yes' },
+            { href: '/planner/vendors/', n: data.glance.vendorsBooked, of: vendorsAll, label: 'Vendors booked' },
+          ].map((d) => {
+            const pct = d.of > 0 ? Math.min(100, (d.n / d.of) * 100) : 0;
+            return (
+              <li>
+                <a href={d.href} class="donut" aria-label={`${d.label}: ${d.n} of ${d.of}`}>
+                  <span class="dn-ring">
+                    <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+                      <circle class="dn-track" cx="21" cy="21" r="15.9155" />
+                      {pct > 0 && <circle class="dn-fill" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray={`${pct.toFixed(2)} 100`} />}
+                    </svg>
+                    <b class="dn-n">{d.n}</b>
+                  </span>
+                  <span class="dn-label">{d.label}</span>
+                  <span class="dn-of">of {d.of}</span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </>
