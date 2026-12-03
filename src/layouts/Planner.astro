@@ -129,7 +129,64 @@ const time = updatedAt ? new Date(updatedAt).toLocaleTimeString('en-US', { hour:
         ))}
       </ul>
     </nav>}
+    {!bare && <div class="pl-ptr" id="pl-ptr" aria-hidden="true"><span class="pl-ptr-icon"></span><span class="pl-ptr-text">Pull to refresh</span></div>}
     <p class="sr-only" aria-live="polite" id="pl-live"></p>
     <div class="pl-toast" id="pl-toast" role="status" hidden><span class="js-toast-text"></span><button type="button" class="js-toast-undo" hidden>Undo</button></div>
+
+{!bare && <script>
+  // Pull down from the top of any planner page to reload it with fresh sheet data. The Home Screen app has no
+  // browser refresh button, so this is how you refresh there. It stays out of the way: it only starts at the very top,
+  // never while a note is half typed or a sheet is open, and a reload is never mistaken for leaving the app.
+  (() => {
+    const bar = document.getElementById('pl-ptr');
+    if (!bar) return;
+    const text = bar.querySelector<HTMLElement>('.pl-ptr-text')!;
+    const live = document.getElementById('pl-live');
+    const SHOW = 12, GO = 64, MAX = 100;
+    let dirty = false;
+    addEventListener('input', (e) => { if ((e.target as HTMLElement)?.matches?.('input, textarea, select')) dirty = true; });
+    addEventListener('submit', () => { dirty = false; });
+    let startY = 0, startX = 0, pull = 0, on = false, busy = false;
+    const blocked = (el: EventTarget | null) => {
+      if (document.querySelector('dialog[open]')) return true;
+      if (dirty) return true; // something was typed and not saved yet
+      const e = el as HTMLElement | null;
+      return !!e?.closest?.('input, textarea, select, .pl-toast');
+    };
+    const paint = (px: number) => {
+      bar.style.setProperty('--pull', `${px}px`);
+      bar.classList.toggle('is-visible', px > SHOW);
+      bar.classList.toggle('is-ready', px >= GO);
+      text.textContent = px >= GO ? 'Release to refresh' : 'Pull to refresh';
+    };
+    addEventListener('touchstart', (e) => {
+      if (busy || e.touches.length !== 1 || scrollY > 0 || blocked(e.target)) { on = false; return; }
+      startY = e.touches[0].clientY; startX = e.touches[0].clientX; pull = 0; on = true;
+    }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (!on || busy) return;
+      const dy = e.touches[0].clientY - startY, dx = Math.abs(e.touches[0].clientX - startX);
+      if (dy <= 0 || scrollY > 0 || dx > dy) { if (pull) paint(0); pull = 0; if (dy <= 0) on = false; return; }
+      pull = Math.min(MAX, dy * 0.5);
+      if (e.cancelable) e.preventDefault(); // stop the page's own rubber-band while pulling
+      paint(pull);
+    }, { passive: false });
+    const end = () => {
+      if (!on) return;
+      on = false;
+      if (pull >= GO && !busy) {
+        busy = true;
+        bar.classList.add('is-busy');
+        text.textContent = 'Refreshing…';
+        if (live) live.textContent = 'Refreshing';
+        (window as { plNav?: () => void }).plNav?.(); // a reload is not leaving the app
+        location.reload();
+      } else { paint(0); }
+      pull = 0;
+    };
+    addEventListener('touchend', end);
+    addEventListener('touchcancel', () => { on = false; pull = 0; paint(0); });
+  })();
+</script>}
   </body>
 </html>
