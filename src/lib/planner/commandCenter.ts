@@ -400,7 +400,6 @@ export type Hotel = {
   notes: string; photo: string; scoreMax: number;
 };
 const AC = 'Accommodation';
-const HOTEL_COLS = ['Rank', 'Photo', 'Hotel', 'Best for', 'To venue', 'To airport (TUS)', 'To downtown', 'Price per night', 'Guest rating', 'Rooms', 'Included', 'Watch-outs', 'Website', 'Score breakdown', 'Full notes'];
 const imageUrl = (f: unknown) => {
   const m = String(f ?? '').match(/IMAGE\(\s*"(https:\/\/[^"]+)"/i);
   return m ? m[1] : '';
@@ -409,22 +408,33 @@ export async function readHotels(): Promise<Hotel[]> {
   const [rows, formulas] = await Promise.all([getRanges([`${q(AC)}!A1:R60`]), getRanges([`${q(AC)}!A1:R60`], 'FORMULA')]).then(([a, b]) => [a[0], b[0]]);
   const h = rows.findIndex((r) => str(r[0]).toLowerCase() === 'rank');
   if (h < 0) throw new Error('Accommodation header row not found');
-  const c = headerIndex(rows[h], HOTEL_COLS);
+  // Headers are matched by their first words, so "Guest rating (combined, all sites)" still counts as "Guest rating".
+  // Only Rank and Hotel are required; any other column that goes missing is just left blank instead of breaking the tab.
+  const hdr = rows[h].map((x) => str(x).toLowerCase());
+  const col = (name: string) => {
+    const n = name.toLowerCase();
+    const exact = hdr.indexOf(n);
+    return exact >= 0 ? exact : hdr.findIndex((x) => x.startsWith(n + ' ('));
+  };
+  const c = Object.fromEntries(['Rank', 'Photo', 'Hotel', 'Best for', 'To venue', 'To airport', 'To downtown', 'Price per night', 'Guest rating', 'Rooms', 'Included', 'Watch-outs', 'Website', 'Score breakdown', 'Full notes'].map((n) => [n, col(n)])) as Record<string, number>;
+  if (c.Rank < 0 || c.Hotel < 0) throw new Error('Accommodation needs "Rank" and "Hotel" columns');
+  const cell = (r: unknown[], n: string) => (c[n] >= 0 ? r[c[n]] : '');
   // The score column is found by its name ("Score (out of 100)"), so changing the scale in the sheet needs no code change.
-  const sc = rows[h].findIndex((x) => /^score\s*\(/i.test(str(x)));
+  const sc = hdr.findIndex((x) => /^score\s*\(\s*out of/.test(x));
   if (sc < 0) throw new Error('column "Score (out of …)" not found');
-  const scoreMax = Number(str(rows[h][sc]).match(/out of\s*(\d+)/i)?.[1]) || 100;
+  const scoreMax = Number(hdr[sc].match(/out of\s*(\d+)/)?.[1]) || 100;
   const out: Hotel[] = [];
   for (let i = h + 1; i < rows.length; i++) {
     const r = rows[i];
     const rank = num(r[c.Rank]);
     if (!rank || !str(r[c.Hotel])) break; // the table ends at the first row without a rank (the notes start below it)
+    const web = str(cell(r, 'Website'));
     out.push({
-      rank, name: str(r[c.Hotel]), bestFor: str(r[c['Best for']]), score: num(r[sc]), scoreMax,
-      toVenue: str(r[c['To venue']]), toAirport: str(r[c['To airport (TUS)']]), toDowntown: str(r[c['To downtown']]),
-      price: str(r[c['Price per night']]), rating: str(r[c['Guest rating']]), rooms: str(r[c.Rooms]), included: str(r[c.Included]),
-      watchOuts: str(r[c['Watch-outs']]), website: /^https:\/\//.test(str(r[c.Website])) ? str(r[c.Website]) : '',
-      breakdown: str(r[c['Score breakdown']]), notes: str(r[c['Full notes']]), photo: imageUrl(formulas[i]?.[c.Photo]),
+      rank, name: str(r[c.Hotel]), bestFor: str(cell(r, 'Best for')), score: num(r[sc]), scoreMax,
+      toVenue: str(cell(r, 'To venue')), toAirport: str(cell(r, 'To airport')), toDowntown: str(cell(r, 'To downtown')),
+      price: str(cell(r, 'Price per night')), rating: str(cell(r, 'Guest rating')), rooms: str(cell(r, 'Rooms')), included: str(cell(r, 'Included')),
+      watchOuts: str(cell(r, 'Watch-outs')), website: /^https:\/\//.test(web) ? web : '',
+      breakdown: str(cell(r, 'Score breakdown')), notes: str(cell(r, 'Full notes')), photo: c.Photo >= 0 ? imageUrl(formulas[i]?.[c.Photo]) : '',
     });
   }
   return out;
