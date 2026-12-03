@@ -398,7 +398,7 @@ export type Hotel = {
   rank: number; name: string; bestFor: string; score: number; toVenue: string; toAirport: string; toDowntown: string;
   price: string; rating: string; rooms: string; included: string; watchOuts: string; website: string; breakdown: string;
   notes: string; photo: string; scoreMax: number;
-  weights: Record<string, number>; // factor weights read from the sheet's "How ranked" line, e.g. { venue: 5, airport: 3 }
+  catMax: number; // top score of an ordinary category, from the "(15% each)" in the sheet's "How ranked" line (0 if absent)
 };
 const AC = 'Accommodation';
 const imageUrl = (f: unknown) => {
@@ -424,13 +424,10 @@ export async function readHotels(): Promise<Hotel[]> {
   const sc = hdr.findIndex((x) => /^score\s*\(\s*out of/.test(x));
   if (sc < 0) throw new Error('column "Score (out of …)" not found');
   const scoreMax = Number(hdr[sc].match(/out of\s*(\d+)/)?.[1]) || 100;
-  // Weights come from the "(x5)" notes in the intro lines above the table, so re-weighting in the sheet needs no code change.
-  const above = rows.slice(0, h).flat().map((x) => str(x)).find((t) => /\(x\d+\)/i.test(t)) ?? '';
-  const weights: Record<string, number> = {};
-  for (const k of ['venue', 'airport', 'rating', 'afford', 'explor', 'value']) {
-    const m = above.match(new RegExp(`${k}[^()]*\\(x(\\d+(?:\\.\\d+)?)\\)`, 'i'));
-    if (m) weights[k] = Number(m[1]);
-  }
+  // The top score of each category comes from "(15% each)" in the intro lines above the table (percent of the total score).
+  const above = rows.slice(0, h).flat().map((x) => str(x)).find((t) => /\d\s*%\s*each/i.test(t)) ?? '';
+  const pct = Number(above.match(/(\d+(?:\.\d+)?)\s*%\s*each/i)?.[1]);
+  const catMax = pct > 0 ? (pct * scoreMax) / 100 : 0;
   const out: Hotel[] = [];
   for (let i = h + 1; i < rows.length; i++) {
     const r = rows[i];
@@ -438,7 +435,7 @@ export async function readHotels(): Promise<Hotel[]> {
     if (!rank || !str(r[c.Hotel])) break; // the table ends at the first row without a rank (the notes start below it)
     const web = str(cell(r, 'Website'));
     out.push({
-      rank, name: str(r[c.Hotel]), bestFor: str(cell(r, 'Best for')), score: num(r[sc]), scoreMax, weights,
+      rank, name: str(r[c.Hotel]), bestFor: str(cell(r, 'Best for')), score: num(r[sc]), scoreMax, catMax,
       toVenue: str(cell(r, 'To venue')), toAirport: str(cell(r, 'To airport')), toDowntown: str(cell(r, 'To downtown')),
       price: str(cell(r, 'Price per night')), rating: str(cell(r, 'Guest rating')), rooms: str(cell(r, 'Rooms')), included: str(cell(r, 'Included')),
       watchOuts: str(cell(r, 'Watch-outs')), website: /^https:\/\//.test(web) ? web : '',

@@ -29,34 +29,34 @@ const mins = (s: string) => {
   return m ? `${m[1]} min` : '–';
 };
 const unsure = (s: string) => /not verified|estimate/i.test(s);
-// Score donut: the "Score breakdown" cell reads like "Venue access 5, Airport 3, Rating 3.8, ...". Each factor is scored 1 to 5 and
-// multiplied by its weight (the weights add up to 20, so a perfect 5 everywhere is 100). Slice size = points that factor added.
-// If the cell can't be read, or its points don't add up to the shown score, no donut is drawn and the plain bar is kept.
-const FACTORS = [
-  { key: 'venue', name: 'Venue access', color: '#1D5AA6' },
-  { key: 'airport', name: 'Airport', color: '#C25E00' },
-  { key: 'rating', name: 'Guest rating', color: '#6A4127' },
-  { key: 'afford', name: 'Affordability', color: '#7FA7D6' },
-  { key: 'explor', name: 'Exploring Tucson', color: '#D9A441' },
-  { key: 'value', name: 'Value, comfort', color: '#24342A' },
+// Score donut: the "Score breakdown" cell lists the points each category added, like
+// "Venue 15, Airport 8.25, Rating 10.5, Afford 4.5, Explore 8.25 = 46.5; Planner 23/25 (why) = 69.5".
+// A category's top score is the "/25" after it, or else the shared "15% each" from the sheet's "How ranked" line.
+// Slice size = points earned. If the cell can't be read, or its points don't add up to the shown score, no donut is drawn.
+const LOOK: [string, string][] = [
+  ['venue', 'Venue access'], ['airport', 'Airport'], ['rating', 'Guest rating'], ['afford', 'Affordability'],
+  ['explor', 'Exploring Tucson'], ['planner', 'Planner score'], ['value', 'Value, comfort'], ['comfort', 'Comfort'],
 ];
-const r1 = (n: number) => Math.round(n * 10) / 10;
+const COLORS = ['#1D5AA6', '#C25E00', '#6A4127', '#7FA7D6', '#D9A441', '#24342A', '#8A887C', '#5B3A8C'];
+const r1 = (n: number) => Math.round(n * 100) / 100;
 function slices(h: Hotel) {
-  const got = new Map<string, number>();
-  for (const m of h.breakdown.matchAll(/([A-Za-z][A-Za-z ]*?)\s+(\d+(?:\.\d+)?)/g)) {
-    const f = FACTORS.find((x) => m[1].toLowerCase().includes(x.key));
-    if (f) got.set(f.key, Math.min(5, Number(m[2])));
+  const text = h.breakdown.replace(/\([^)]*\)/g, ' ');
+  const parts: { name: string; pts: number; max: number }[] = [];
+  for (const m of text.matchAll(/([A-Za-z]+)\s+(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?/g)) {
+    const word = m[1].toLowerCase();
+    const name = LOOK.find(([k]) => word.startsWith(k))?.[1] ?? (m[1][0].toUpperCase() + m[1].slice(1));
+    const max = m[3] ? Number(m[3]) : h.catMax;
+    if (!(max > 0)) return null;
+    parts.push({ name, pts: Number(m[2]), max });
   }
-  if (got.size !== FACTORS.length || FACTORS.some((f) => !(h.weights[f.key] > 0))) return null;
-  const sumW = FACTORS.reduce((a, f) => a + h.weights[f.key], 0);
-  const scale = 100 / (5 * sumW); // a perfect 5 on everything = 100 points
-  const total = FACTORS.reduce((a, f) => a + got.get(f.key)! * h.weights[f.key] * scale, 0);
-  if (Math.abs(total - h.score) > 1) return null;
+  if (parts.length < 2 || parts.length > COLORS.length) return null;
+  const total = parts.reduce((a, x) => a + x.pts, 0);
+  const maxTotal = parts.reduce((a, x) => a + x.max, 0);
+  if (Math.abs(total - h.score) > 1 || maxTotal > h.scoreMax * 1.02) return null;
   let at = 0;
-  return FACTORS.map((f) => {
-    const w = h.weights[f.key], pts = got.get(f.key)! * w * scale, max = 5 * w * scale, len = pts;
-    const out = { ...f, pts: r1(pts), max: r1(max), len, at };
-    at += len;
+  return parts.map((x, i) => {
+    const out = { ...x, color: COLORS[i], pts: r1(x.pts), max: r1(x.max), len: (x.pts / h.scoreMax) * 100, at };
+    at += out.len;
     return out;
   });
 }
@@ -136,7 +136,7 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
                       <span class="hscore-bar" aria-hidden="true"><i style={`width:${Math.min(100, (h.score / MAX) * 100).toFixed(1)}%`}></i></span>
                     </div>
                   ); })()}
-                  <p class="hd-note">Each factor is scored 1 to 5, then weighted by importance. Colored slices are points earned; gray is points lost.</p>
+                  <p class="hd-note">Colored slices are points earned in each category; gray is points lost.</p>
 
                   <dl class="hfacts">
                     {[['To venue', h.toVenue], ['To airport', h.toAirport], ['Price per night', h.price], ['Guest rating', h.rating]].map(([k, v]) => (
