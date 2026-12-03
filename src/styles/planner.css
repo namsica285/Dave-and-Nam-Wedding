@@ -353,6 +353,20 @@ ul.donuts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:
 @keyframes dn-draw{from{stroke-dasharray:0 100}}
 @media (prefers-reduced-motion:reduce){.dn-fill{animation:none}}
 
+/* Hotels: score donut (slice = points a factor added; empty part of the ring = points lost) */
+.hdonut{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;margin:10px 0 2px}
+.hd-ring{margin-bottom:0}
+.hd-ring .hd-seg{fill:none;stroke-width:4.2;animation:hd-draw .9s cubic-bezier(.2,.7,.2,1) both}
+.hd-leg{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.hd-leg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.84rem;line-height:1.25}
+.hd-leg i{width:12px;height:12px;border-radius:3px;display:block}
+.hd-pts{color:var(--pl-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hd-pts b{color:var(--pl-ink)}
+.hd-note{margin:6px 0 4px;font-size:.78rem;color:var(--pl-muted)}
+@keyframes hd-draw{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hd-ring .hd-seg{animation:none}}
+@media (max-width:340px){.hdonut{grid-template-columns:1fr;justify-items:center}}
+
 /* Hotels (Accommodation research) */
 .h-lede{margin:0 0 14px;color:var(--pl-muted);font-size:.95rem}
 .hcmp-wrap{padding:6px 12px 10px}
