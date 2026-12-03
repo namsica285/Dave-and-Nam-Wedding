@@ -1,0 +1,123 @@
+---
+// Hotels: the Accommodation research from the Command Center, read only. A quick comparison table to scan the top 5,
+// then one card per hotel (photo, score, the four facts that decide, watch-outs) with the full notes folded away.
+// Cells the research could not verify ("not verified", "estimate") are marked so they are never read as facts.
+import Planner from '../layouts/Planner.astro';
+import { loadHotels, type HotelData, type Hotel } from '../lib/planner/data';
+import { gate, notFound, toSignIn, PRIVATE_HEADERS } from '../lib/planner/access';
+
+export const prerender = false;
+
+const g = gate(Astro.cookies);
+if (g.kind === 'closed') return notFound();
+if (g.kind === 'signin') return toSignIn();
+for (const [k, v] of Object.entries(PRIVATE_HEADERS)) Astro.response.headers.set(k, v);
+
+const sim = Astro.url.searchParams.get('state');
+let data: HotelData | null = null;
+try { data = await loadHotels({ simulate: sim === 'empty' || sim === 'error' ? sim : undefined }); }
+catch (e) { console.error('planner hotels', (e as Error).message); }
+
+const hotels = data?.hotels ?? [];
+const top = hotels.filter((h) => h.rank <= 5);
+const more = hotels.filter((h) => h.rank > 5);
+const MAX = 85;
+const short = (n: string) => n.split(/,| Tucson| Oro Valley| Wyndham/)[0].replace(/ Inn & Suites$/, '').trim();
+const mins = (s: string) => {
+  if (/^in downtown/i.test(s)) return 'Here';
+  const m = s.match(/(\d+)\s*min/);
+  return m ? `${m[1]} min` : '–';
+};
+const unsure = (s: string) => /not verified|estimate/i.test(s);
+const slug = (h: Hotel) => `hotel-${h.rank}`;
+---
+<Planner title="Hotels" tab="hotels" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
+  {!data ? (
+    <div class="state error" role="alert">
+      <p><strong>Couldn't reach the Command Center.</strong></p>
+      <p>Nothing was changed. Check your connection and try again.</p>
+      <a class="pbtn" href="/planner/hotels/">Try again</a>
+    </div>
+  ) : hotels.length === 0 ? (
+    <div class="state"><p>No hotels yet. They appear here once the Accommodation tab in the Command Center has a ranked list.</p></div>
+  ) : (
+    <>
+      <p class="h-lede">Ranked for the wedding at The Buttes, weighing the drive to the venue and the airport most.</p>
+
+      <section class="pl-section" aria-labelledby="cmp-h">
+        <h2 id="cmp-h">Compare at a glance</h2>
+        <div class="card hcmp-wrap">
+          <table class="hcmp">
+            <thead><tr><th scope="col">Hotel</th><th scope="col">Venue</th><th scope="col">Airport</th><th scope="col">Score</th></tr></thead>
+            <tbody>
+              {top.map((h) => (
+                <tr>
+                  <th scope="row"><a href={`#${slug(h)}`}><span class="hrank">{h.rank}</span>{short(h.name)}</a></th>
+                  <td>{mins(h.toVenue)}</td>
+                  <td>{mins(h.toAirport)}</td>
+                  <td><b>{h.score}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="hcmp-foot">Drive times by car. Score out of {MAX}.</p>
+        </div>
+      </section>
+
+      {[{ id: 'top', title: 'Top 5', list: top }, { id: 'more', title: 'Just outside the top 5', list: more }].filter((s) => s.list.length).map((s) => (
+        <section class="pl-section" aria-labelledby={`${s.id}-h`}>
+          <h2 id={`${s.id}-h`}>{s.title}</h2>
+          <ul class="hlist">
+            {s.list.map((h) => (
+              <li class="card hcard" id={slug(h)}>
+                {h.photo && (
+                  <div class="hphoto">
+                    <img src={h.photo} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.remove()" />
+                  </div>
+                )}
+                <div class="hbody">
+                  <div class="hhead">
+                    <span class="hrank big" aria-label={`Rank ${h.rank}`}>{h.rank}</span>
+                    <div>
+                      <h3 class="card-title">{h.name}</h3>
+                      <p class="hbest">{h.bestFor}</p>
+                    </div>
+                  </div>
+
+                  <div class="hscore">
+                    <span class="hscore-n"><b>{h.score}</b> of {MAX}</span>
+                    <span class="hscore-bar" aria-hidden="true"><i style={`width:${Math.min(100, (h.score / MAX) * 100).toFixed(1)}%`}></i></span>
+                  </div>
+
+                  <dl class="hfacts">
+                    {[['To venue', h.toVenue], ['To airport', h.toAirport], ['Price per night', h.price], ['Guest rating', h.rating]].map(([k, v]) => (
+                      <div class:list={[{ unsure: unsure(v) }]}>
+                        <dt>{k}{unsure(v) && <span class="unsure-tag">Unverified</span>}</dt>
+                        <dd>{v || '–'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  {h.watchOuts && <p class="hwatch"><span aria-hidden="true">!</span> <span><b>Watch-outs:</b> {h.watchOuts}</span></p>}
+
+                  <details class="hmore">
+                    <summary>More about this hotel</summary>
+                    <dl class="hfacts one">
+                      {h.included && <div><dt>Included</dt><dd>{h.included}</dd></div>}
+                      {h.rooms && <div><dt>Rooms</dt><dd>{h.rooms}</dd></div>}
+                      {h.toDowntown && <div class:list={[{ unsure: unsure(h.toDowntown) }]}><dt>To downtown{unsure(h.toDowntown) && <span class="unsure-tag">Unverified</span>}</dt><dd>{h.toDowntown}</dd></div>}
+                      {h.breakdown && <div><dt>How it scored</dt><dd>{h.breakdown}</dd></div>}
+                    </dl>
+                    {h.notes && <p class="hnotes">{h.notes}</p>}
+                    {h.website && <a class="pbtn secondary" href={h.website} target="_blank" rel="noopener noreferrer">Open hotel website</a>}
+                  </details>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="foot">From the Accommodation tab in the Command Center. Read only here; change the research in the sheet. Prices for Feb 2028 aren't published yet.</p>
+    </>
+  )}
+</Planner>
