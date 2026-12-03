@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
     "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://images.unsplash.com", "font-src 'self' data:", "connect-src 'self'",
+    "img-src 'self' data: blob: https://images.unsplash.com https://assets.hiltonstatic.com https://www.hilton.com https://cache.marriott.com https://digital.ihg.com https://www.wyndhamhotels.com", "font-src 'self' data:", "connect-src 'self'",
     "manifest-src 'self'", "media-src 'self'", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'",
     "form-action 'self'", "frame-ancestors 'none'", 'upgrade-insecure-requests',
   ].join('; '),
@@ -49,6 +49,7 @@ const planner = {
       injectRoute({ pattern: '/planner/money', entrypoint: './src/planner/Money.astro', prerender: false }); // old link: redirects to Budget
       injectRoute({ pattern: '/planner/vendors', entrypoint: './src/planner/Vendors.astro', prerender: false });
       injectRoute({ pattern: '/planner/guests', entrypoint: './src/planner/Guests.astro', prerender: false });
+      injectRoute({ pattern: '/planner/hotels', entrypoint: './src/planner/Hotels.astro', prerender: false });
     },
   },
 };
