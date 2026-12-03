@@ -44,8 +44,10 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
     </div>
   ) : (
     <>
-      <section class="pl-section" aria-label="Budget summary">
-        <div class="card">
+      <section class="pl-section" aria-labelledby="bsum-h">
+        <h2 id="bsum-h">Summary <span class="h-acts"><button type="button" class="bhide-btn js-bhide" aria-expanded="true" aria-controls="bsum-body">Hide</button></span></h2>
+        <p class="card bhidden" role="status">Budget hidden. Tap Show to see it.</p>
+        <div class="card bmask" id="bsum-body">
           <div class="card-head">
             <p class="card-title">{usd(m.planned)} planned</p>
             {over > 0
@@ -64,7 +66,7 @@ const openPay = Astro.url.searchParams.get('pay') === '1';
       {cats.length === 0 ? (
         <div class="state"><p>No budget lines yet. Add them on the Budget tab in the Command Center.</p></div>
       ) : (
-        <section class="pl-section" aria-labelledby="cats-h">
+        <section class="pl-section bmask" aria-labelledby="cats-h">
           <h2 id="cats-h">By category <span class="h-count">paid of planned</span></h2>
           <ul class="cats">
             {cats.map((c) => (

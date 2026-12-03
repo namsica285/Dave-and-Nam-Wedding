@@ -327,3 +327,11 @@ body.pl-snap>*:not(.pl-top):not(.pl-ptr):not(.pl-nav):not(.pl-toast){transition:
 .nshort-label{margin:0!important;font-size:.75rem;font-weight:700;color:var(--pl-blue)}
 .nshort-text{margin:2px 0 0!important;font-size:.92rem;color:var(--pl-ink);overflow-wrap:anywhere}
 .nall{margin:0 0 6px}
+
+/* Hide the budget numbers (for showing the app to friends) */
+.h-acts{display:inline-flex;align-items:center;gap:6px}
+.bhide-btn{min-height:44px;padding:0 12px;border:0;background:none;color:var(--pl-blue);font:600 .9rem var(--font-body);cursor:pointer;border-radius:8px}
+.bhide-btn:focus-visible{outline:3px solid var(--pl-orange);outline-offset:2px}
+.bhidden{display:none;margin:0 0 10px;color:var(--pl-muted);font-size:.95rem}
+.pl-bhide .bhidden{display:block}
+.pl-bhide .bmask{display:none}

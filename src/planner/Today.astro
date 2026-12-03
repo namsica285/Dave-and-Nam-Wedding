@@ -73,8 +73,9 @@ const pct = (n: number) => `${Math.min(100, Math.max(0, (n / (m?.ceiling || 1)) 
 
       {m && (
         <section class="pl-section" aria-labelledby="money-h">
-          <h2 id="money-h">Budget <a href="/planner/budget/">See all</a></h2>
-          <div class="card">
+          <h2 id="money-h">Budget <span class="h-acts"><button type="button" class="bhide-btn js-bhide" aria-expanded="true" aria-controls="money-body">Hide</button><a href="/planner/budget/">See all</a></span></h2>
+          <p class="card bhidden" role="status">Budget hidden. Tap Show to see it.</p>
+          <div class="card bmask" id="money-body">
             <div class="card-head">
               <p class="card-title">{usd(m.planned)} planned</p>
               {over > 0
