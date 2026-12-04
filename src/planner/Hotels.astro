@@ -66,6 +66,10 @@ function slices(h: Hotel) {
 const pins = hotels.flatMap((h) => { const pl = placeFor(h.name); return pl ? [{ id: pl.key, rank: h.rank, name: short(h.name), score: h.score, max: h.scoreMax, address: pl.address, lat: pl.lat ?? null, lng: pl.lng ?? null }] : []; });
 const unpinned = hotels.filter((h) => !placeFor(h.name)).map((h) => short(h.name));
 const mapData = JSON.stringify({ venue: { address: VENUE.address }, pins });
+// Google Maps browser key (restricted to our web addresses in Google Cloud). Read at request time, so adding it in
+// Vercel only needs a redeploy. Without it the map shows a short note instead.
+const mapsKey = (process.env.PUBLIC_GOOGLE_MAPS_KEY || '').trim();
+const mapId = (process.env.PUBLIC_GOOGLE_MAP_ID || '').trim() || 'DEMO_MAP_ID';
 const slug = (h: Hotel) => `hotel-${h.rank}`;
 ---
 <Planner title="Hotels" tab="hotels" practice={data?.practice ?? true} updatedAt={data?.updatedAt} user={g.kind === 'user' ? g.email : undefined}>
@@ -84,7 +88,7 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
       <section class="pl-section" aria-labelledby="map-h">
         <h2 id="map-h">Where they are</h2>
         <div class="card hmap-card">
-          <div id="hmap" class="hmap" data-map={mapData} role="region" aria-label="Map of the hotels and the venue. The comparison table below lists the same drive times."></div>
+          <div id="hmap" class="hmap" data-map={mapData} data-key={mapsKey} data-map-id={mapId} role="region" aria-label="Map of the hotels and the venue. The comparison table below lists the same drive times."></div>
           <p class="hmap-msg" id="hmap-msg" role="status">Loading the map…</p>
           <ul class="hmap-leg" aria-label="Map key">
             <li><i class="hpin top">1</i> Top 5 hotel (number = rank)</li>
@@ -192,70 +196,92 @@ const slug = (h: Hotel) => `hotel-${h.rank}`;
 </Planner>
 
 <script>
-  import L from 'leaflet';
-  import 'leaflet/dist/leaflet.css';
-
+  // Google Maps: numbered pins for the hotels and a star for the venue. Coordinates from the hotels' own pages are
+  // used as-is; the others are looked up once with Google's address search and remembered on this phone.
   type Pin = { id: string; rank: number; name: string; score: number; max: number; address: string; lat: number | null; lng: number | null };
+  type LatLng = { lat: number; lng: number };
   const el = document.getElementById('hmap');
   const msg = document.getElementById('hmap-msg');
+  const g = () => (window as unknown as { google: any }).google;
+
+  const loadGoogle = (key: string) => new Promise<void>((ok, fail) => {
+    if (g()?.maps?.importLibrary) return ok();
+    const cb = '__plMapsReady';
+    (window as unknown as Record<string, unknown>)[cb] = () => ok();
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&callback=${cb}`;
+    s.async = true;
+    s.onerror = () => fail(new Error('maps script'));
+    document.head.appendChild(s);
+  });
+
   if (el && msg) {
-    const data = JSON.parse(el.dataset.map || '{}') as { venue: { address: string }; pins: Pin[] };
     const say = (t: string) => { msg.textContent = t; msg.hidden = !t; };
-
-    // Addresses without known coordinates are looked up once (OpenStreetMap's free search) and remembered on this phone.
-    const KEY = 'pl-geo-v1';
-    let cache: Record<string, [number, number]> = {};
-    try { cache = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* ignore */ }
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* ignore */ } };
-    const geocode = async (address: string): Promise<[number, number] | null> => {
-      if (cache[address]) return cache[address];
+    const data = JSON.parse(el.dataset.map || '{}') as { venue: { address: string }; pins: Pin[] };
+    const key = el.dataset.key || '';
+    if (!key) say('The map needs its Google Maps key. Add PUBLIC_GOOGLE_MAPS_KEY in Vercel, then redeploy.');
+    else (async () => {
       try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(address)}`, { headers: { Accept: 'application/json' } });
-        const j = (await r.json()) as { lat: string; lon: string }[];
-        if (!j[0]) return null;
-        const pt: [number, number] = [Number(j[0].lat), Number(j[0].lon)];
-        if (!Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return null;
-        cache[address] = pt; save();
-        return pt;
-      } catch { return null; }
-    };
+        await loadGoogle(key);
+        const { Map, InfoWindow } = await g().maps.importLibrary('maps');
+        const { AdvancedMarkerElement } = await g().maps.importLibrary('marker');
+        const { Geocoder } = await g().maps.importLibrary('geocoding');
 
-    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true }).setView([32.35, -110.95], 10);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+        const map = new Map(el, {
+          center: { lat: 32.35, lng: -110.95 }, zoom: 10, mapId: el.dataset.mapId || 'DEMO_MAP_ID',
+          gestureHandling: 'cooperative', streetViewControl: false, mapTypeControl: false, fullscreenControl: true, clickableIcons: false,
+        });
+        const info = new InfoWindow();
 
-    const icon = (cls: string, text: string) => L.divIcon({ className: 'hpin-wrap', html: `<span class="hpin ${cls}" aria-hidden="true">${text}</span>`, iconSize: [42, 42], iconAnchor: [21, 21], popupAnchor: [0, -18], tooltipAnchor: [0, -18] });
-    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+        const CACHE = 'pl-geo-g1';
+        let cache: Record<string, LatLng> = {};
+        try { cache = JSON.parse(localStorage.getItem(CACHE) || '{}'); } catch { /* ignore */ }
+        const geocoder = new Geocoder();
+        const geocode = async (address: string): Promise<LatLng | null> => {
+          if (cache[address]) return cache[address];
+          try {
+            const { results } = await geocoder.geocode({ address, region: 'us' });
+            const loc = results?.[0]?.geometry?.location;
+            if (!loc) return null;
+            const pt = { lat: loc.lat(), lng: loc.lng() };
+            cache[address] = pt;
+            try { localStorage.setItem(CACHE, JSON.stringify(cache)); } catch { /* ignore */ }
+            return pt;
+          } catch { return null; }
+        };
 
-    (async () => {
-      const bounds: [number, number][] = [];
-      const missing: string[] = [];
-      const places = [{ id: 'venue', address: data.venue.address, lat: null as number | null, lng: null as number | null }, ...data.pins];
-      let first = true;
-      const pts = new Map<string, [number, number]>();
-      for (const p of places) {
-        if (p.lat != null && p.lng != null) { pts.set(p.id, [p.lat, p.lng]); continue; }
-        if (!first && !cache[p.address]) await new Promise((r) => setTimeout(r, 1100)); // be polite to the free service
-        first = false;
-        const pt = await geocode(p.address);
-        if (pt) pts.set(p.id, pt); else missing.push(p.id === 'venue' ? 'the venue' : (data.pins.find((x) => x.id === p.id)?.name ?? p.id));
+        const pinEl = (cls: string, text: string) => {
+          const s = document.createElement('span');
+          s.className = `hpin ${cls}`;
+          s.textContent = text;
+          return s;
+        };
+        const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+
+        const bounds = new (g().maps.LatLngBounds)();
+        const missing: string[] = [];
+        let count = 0;
+
+        const v = await geocode(data.venue.address);
+        if (v) {
+          const m = new AdvancedMarkerElement({ map, position: v, content: pinEl('venue', '★'), title: 'The Buttes at Reflections (venue)', zIndex: 1, gmpClickable: true });
+          m.addListener('click', () => { info.setContent('<b>The Buttes at Reflections</b><br>The wedding venue'); info.open({ map, anchor: m }); });
+          bounds.extend(v); count++;
+        } else missing.push('the venue');
+
+        for (const p of data.pins) {
+          const pt = p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : await geocode(p.address);
+          if (!pt) { missing.push(p.name); continue; }
+          const m = new AdvancedMarkerElement({ map, position: pt, content: pinEl(p.rank <= 5 ? 'top' : 'out', String(p.rank)), title: `${p.rank}. ${p.name}`, zIndex: 10 - p.rank, gmpClickable: true });
+          m.addListener('click', () => { info.setContent(`<b>${p.rank}. ${esc(p.name)}</b><br>Score ${p.score} of ${p.max}<br><a href="#hotel-${p.rank}">See details</a>`); info.open({ map, anchor: m }); });
+          bounds.extend(pt); count++;
+        }
+        if (count > 1) map.fitBounds(bounds, 32);
+        else if (count === 1) { map.setCenter(bounds.getCenter()); map.setZoom(13); }
+        say(missing.length ? `Couldn't place on the map: ${missing.join(', ')}.` : '');
+      } catch {
+        say("The map couldn't load. The table below has the drive times.");
       }
-      const v = pts.get('venue');
-      if (v) {
-        L.marker(v, { icon: icon('venue', '★'), keyboard: true, title: 'The Buttes (venue)', zIndexOffset: -500 }).addTo(map).bindPopup('<b>The Buttes at Reflections</b><br>The wedding venue');
-        bounds.push(v);
-      }
-      for (const p of data.pins) {
-        const pt = pts.get(p.id);
-        if (!pt) continue;
-        L.marker(pt, { icon: icon(p.rank <= 5 ? 'top' : 'out', String(p.rank)), keyboard: true, title: `${p.rank}. ${p.name}` }).addTo(map)
-          .bindPopup(`<b>${p.rank}. ${esc(p.name)}</b><br>Score ${p.score} of ${p.max}<br><a href="#hotel-${p.rank}">See details</a>`);
-        bounds.push(pt);
-      }
-      if (bounds.length > 1) map.fitBounds(bounds, { padding: [28, 28] });
-      else if (bounds.length === 1) map.setView(bounds[0], 13);
-      say(missing.length ? `Couldn't place on the map: ${missing.join(', ')}.` : '');
-      if (!bounds.length) say("The map couldn't load. The table below has the drive times.");
     })();
-    setTimeout(() => map.invalidateSize(), 200);
   }
 </script>

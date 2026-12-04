@@ -374,15 +374,13 @@ ul.donuts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:
 .hmap-leg{list-style:none;margin:10px 2px 0;padding:0;display:grid;gap:6px;font-size:.84rem}
 .hmap-leg li{display:flex;align-items:center;gap:8px}
 .hmap-note{margin:8px 2px 0;font-size:.84rem;color:var(--pl-muted)}
-.hpin-wrap{background:none;border:0;display:grid;place-items:center}
 .hpin{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:700 .85rem/1 var(--font-body);color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(36,52,42,.45)}
 .hpin.top{background:var(--pl-blue)}
 .hpin.out{background:#6B6A5F}
 .hpin.venue{background:#6A4127;font-size:1.1rem;width:42px;height:42px;box-shadow:0 0 0 3px rgba(106,65,39,.28),0 1px 4px rgba(36,52,42,.45)}
 .hmap-leg .hpin.venue{width:30px;height:30px;font-size:1rem}
-.hpin-wrap:focus-visible .hpin,.leaflet-marker-icon:focus-visible .hpin{outline:3px solid var(--pl-orange);outline-offset:2px}
+.hmap :focus-visible>.hpin{outline:3px solid var(--pl-orange);outline-offset:2px}
 .hmap-leg .hpin{flex:none;box-shadow:none}
-.leaflet-container{font-family:var(--font-body)}
 
 /* Hotels (Accommodation research) */
 .h-lede{margin:0 0 14px;color:var(--pl-muted);font-size:.95rem}
