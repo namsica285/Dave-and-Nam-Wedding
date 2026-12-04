@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 // links out to Maps, Venmo or Unsplash only ever reveal "daveandnam.com", never the page (or invite code) you were on.
 const SECURITY_HEADERS = {
   'Content-Security-Policy': [
-    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://images.unsplash.com https://assets.hiltonstatic.com https://www.hilton.com https://cache.marriott.com https://digital.ihg.com https://www.wyndhamhotels.com https://tile.openstreetmap.org", "font-src 'self' data:", "connect-src 'self' https://nominatim.openstreetmap.org",
+    "default-src 'self'", "script-src 'self' 'unsafe-inline' https://maps.googleapis.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https://images.unsplash.com https://assets.hiltonstatic.com https://www.hilton.com https://cache.marriott.com https://digital.ihg.com https://www.wyndhamhotels.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com", "font-src 'self' data: https://fonts.gstatic.com", "connect-src 'self' https://*.googleapis.com https://*.google.com https://*.gstatic.com",
     "manifest-src 'self'", "media-src 'self'", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'",
     "form-action 'self'", "frame-ancestors 'none'", 'upgrade-insecure-requests',
   ].join('; '),
