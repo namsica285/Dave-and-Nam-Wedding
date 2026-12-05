@@ -1,0 +1,108 @@
+---
+// Pull down from the very top of any guest page (phones and tablets) to reload it. The saved Home Screen app has no
+// browser refresh button, so this is how guests refresh there. It mirrors the Planner's version, with two differences:
+// the strip takes the colour of the sky at the top of the screen (ivory by day, night blue after dark), and it is slow and calm.
+// The site swaps pages without a full reload (ClientRouter), so the strip is looked up on every touch, not once.
+import { ui, type Locale } from '../i18n/ui';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+// Vietnamese wording from Nam (2026-12-05): "Kéo xuống để tải lại". The other two lines follow it and await his review.
+const words = lang === 'vi'
+  ? { pull: 'Kéo xuống để tải lại', release: 'Thả ra để tải lại', busy: 'Đang tải lại…' }
+  : { pull: 'Pull down to refresh', release: 'Release to refresh', busy: 'Refreshing…' };
+---
+<div class="ptr" id="site-ptr" aria-hidden="true" data-pull={words.pull} data-release={words.release} data-busy={words.busy}>
+  <svg class="ptr-icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="url(#ptr-foil)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      <linearGradient id="ptr-foil" gradientUnits="userSpaceOnUse" x1="3" y1="3" x2="21" y2="21">
+        <stop offset="0" stop-color="#8A5A3A" /><stop offset=".22" stop-color="#B07448" /><stop offset=".4" stop-color="#D9A57C" />
+        <stop offset=".5" stop-color="#F4DAC1" /><stop offset=".6" stop-color="#D9A57C" /><stop offset=".8" stop-color="#B68360" /><stop offset="1" stop-color="#966D57" />
+      </linearGradient>
+    </defs>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" />
+  </svg>
+  <span class="ptr-text">{words.pull}</span>
+</div>
+<p class="sr-only" aria-live="polite" id="site-ptr-live"></p>
+
+<style is:global>
+  .ptr{position:fixed;left:0;right:0;top:var(--ptr-top,0px);height:var(--pull,0px);z-index:40;background:var(--ptr-bg,var(--ivory));display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+  .ptr-text{color:var(--ptr-fg,var(--green));font:600 .85rem/1.2 var(--font-body);opacity:var(--fade,0);white-space:nowrap}
+  .ptr-icon{flex:none;opacity:var(--fade,0);transform:rotate(var(--rot,0deg)) scale(.9);transition:scale .4s ease}
+  .ptr.is-ready .ptr-icon{transform:rotate(var(--rot,0deg)) scale(1.08)}
+  .ptr.is-busy .ptr-text{opacity:1}
+  .ptr.is-busy .ptr-icon{opacity:1;animation:ptr-spin 1.6s linear infinite}
+  @keyframes ptr-spin{from{transform:rotate(0deg) scale(1.08)}to{transform:rotate(360deg) scale(1.08)}}
+  body.ptr-pulling>main,body.ptr-pulling>footer{transform:translateY(var(--pull-shift,0px))}
+  body.ptr-snap>main,body.ptr-snap>footer{transition:transform .5s cubic-bezier(.22,.8,.3,1)}
+  @media (prefers-reduced-motion:reduce){.ptr.is-busy .ptr-icon{animation:none}body.ptr-snap>main,body.ptr-snap>footer{transition:none}}
+  @media (hover:hover) and (pointer:fine){.ptr{display:none}}
+</style>
+
+<script>
+  const GO = 64, MAX = 100, HOLD = 56;
+  let startY = 0, startX = 0, pull = 0, on = false, busy = false;
+  let dirty = false;
+  addEventListener('input', (e) => { if ((e.target as HTMLElement)?.matches?.('input, textarea, select')) dirty = true; });
+  addEventListener('submit', () => { dirty = false; });
+  document.addEventListener('astro:page-load', () => { dirty = false; });
+  const bar = () => document.getElementById('site-ptr');
+  const blocked = (el: EventTarget | null) => {
+    const gate = document.getElementById('gate'); // the invitation's opening screen: leave it alone
+    if (gate && !gate.hidden) return true;
+    if (document.querySelector('dialog[open]')) return true;
+    if (document.body.style.overflow === 'hidden') return true; // a sheet or the menu is open
+    if (dirty) return true; // something was typed and not sent yet
+    return !!(el as HTMLElement | null)?.closest?.('input, textarea, select');
+  };
+  const say = (t: string) => { const l = document.getElementById('site-ptr-live'); if (l) l.textContent = t; };
+  const paint = (px: number) => {
+    const b = bar(); if (!b) return;
+    const text = b.querySelector<HTMLElement>('.ptr-text')!;
+    b.style.setProperty('--pull', `${px}px`);
+    b.style.setProperty('--rot', `${Math.min(1, px / GO) * 300}deg`);
+    b.style.setProperty('--fade', String(Math.min(1, px / 36)));
+    const was = b.classList.contains('is-ready');
+    b.classList.toggle('is-ready', px >= GO);
+    document.body.classList.toggle('ptr-pulling', px > 0);
+    document.body.style.setProperty('--pull-shift', `${px}px`);
+    text.textContent = px >= GO ? b.dataset.release! : b.dataset.pull!;
+    if (px >= GO && !was) say(b.dataset.release!); else if (px > 0 && px < GO && was) say(b.dataset.pull!);
+  };
+  const settle = () => { document.body.classList.add('ptr-snap'); paint(0); setTimeout(() => document.body.classList.remove('ptr-snap'), 520); };
+  addEventListener('touchstart', (e) => {
+    const b = bar();
+    if (!b || busy || e.touches.length !== 1 || scrollY > 0 || blocked(e.target)) { on = false; return; }
+    startY = e.touches[0].clientY; startX = e.touches[0].clientX; pull = 0; on = true;
+    // the strip takes the sky colour at the top of the screen right now: the header's tone follows the section under it
+    const dark = document.documentElement.dataset.tone === 'dark';
+    b.style.setProperty('--ptr-bg', dark ? 'var(--night)' : 'var(--ivory)');
+    b.style.setProperty('--ptr-fg', dark ? 'var(--ivory)' : 'var(--green)');
+    const header = document.querySelector<HTMLElement>('.site-header');
+    b.style.setProperty('--ptr-top', `${Math.round(header?.getBoundingClientRect().bottom ?? 0)}px`);
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!on || busy) return;
+    const dy = e.touches[0].clientY - startY, dx = Math.abs(e.touches[0].clientX - startX);
+    if (dy <= 0 || scrollY > 0 || dx > dy) { if (pull) settle(); pull = 0; if (dy <= 0) on = false; return; }
+    pull = Math.min(MAX, dy * 0.5);
+    if (e.cancelable) e.preventDefault(); // stop the browser's own rubber-band while pulling
+    paint(pull);
+  }, { passive: false });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    const b = bar();
+    if (b && pull >= GO && !busy) {
+      busy = true;
+      b.classList.add('is-busy');
+      paint(HOLD); b.classList.add('is-ready');
+      b.querySelector<HTMLElement>('.ptr-text')!.textContent = b.dataset.busy!;
+      say(b.dataset.busy!);
+      location.reload();
+    } else { settle(); }
+    pull = 0;
+  };
+  addEventListener('touchend', end);
+  addEventListener('touchcancel', () => { on = false; pull = 0; settle(); });
+</script>
