@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import PullToRefresh from '../components/PullToRefresh.astro';
 import { ui, type Locale } from '../i18n/ui';
 
 interface Props { lang: Locale; title: string; page?: string; description?: string; night?: boolean; progress?: boolean; minimalHeader?: boolean }
@@ -49,6 +50,7 @@ const og = `${host}/og.jpg`;
     <Header lang={lang} page={page} progress={progress} minimal={minimalHeader} />
     <main id="main" tabindex="-1"><slot /></main>
     <Footer lang={lang} page={page} />
+    <PullToRefresh lang={lang} />
     <script>import '../scripts/sky.ts';</script>
   </body>
 </html>
